@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import AuthProvider from "../components/AuthProvider";
+import { ConfirmProvider } from "../context/ConfirmContext";
+import ConditionalFooter from "../components/ConditionalFooter";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,9 +23,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
-      <body>
+      <body className="flex flex-col min-h-screen">
         <AuthProvider>
-          {children}
+          <ConfirmProvider>
+            {children}
+            <ConditionalFooter />
+          </ConfirmProvider>
         </AuthProvider>
       </body>
     </html>
