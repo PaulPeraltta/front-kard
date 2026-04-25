@@ -1,7 +1,9 @@
 // hooks/useStatements.ts
 import { useState } from "react";
+import { useConfirm } from "@/context/ConfirmContext";
 
 export const useStatements = () => {
+  const confirm = useConfirm();
   const [userId, setUserId] = useState("");
   const [userEmail, setUserEmail] = useState(""); // <-- El estado para el email
   const [tarjetas, setTarjetas] = useState<any[]>([]);
@@ -23,8 +25,6 @@ export const useStatements = () => {
       if (!response.ok) throw new Error("No se pudo conectar con el servidor.");
       const data = await response.json();
       setTarjetas(data);
-      if (data.length === 0)
-        setError("Este usuario todavía no tiene resúmenes subidos.");
     } catch (err) {
       setError(
         "Error de conexión. ¿Está prendido el backend en el puerto 8000?"
@@ -73,8 +73,12 @@ export const useStatements = () => {
   };
 
   const eliminarTarjeta = async (statementId: string) => {
-    if (!window.confirm("¿Estás seguro de que querés borrar este resumen?"))
-      return;
+    const ok = await confirm({
+      title: "Eliminar tarjeta",
+      message: "Esta acción es permanente. Se eliminará el resumen y no podrás recuperarlo.",
+      confirmLabel: "Eliminar",
+    });
+    if (!ok) return;
     try {
       const response = await fetch(
         `http://localhost:8000/api/v1/statements/${statementId}`,
