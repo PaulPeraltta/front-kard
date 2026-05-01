@@ -4,12 +4,14 @@ import { useEffect, useState, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
+import { fmtDateObj } from "@/utils/formatDate";
+import { apiFetch } from "@/utils/apiFetch";
 
-const API = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:8000";
+const API = process.env.NEXT_PUBLIC_API_URL;
 
 interface NotificationItem {
   id: string;
-  type: "IMPORTED" | "MANUAL_REQUIRED";
+  type: "IMPORTED" | "MANUAL_REQUIRED" | "ALERTA" | "INFO";
   title: string;
   body: string | null;
   url: string | null;
@@ -17,15 +19,17 @@ interface NotificationItem {
   created_at: string;
 }
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  const diff = now.getTime() - d.getTime();
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return "ahora";
   if (mins < 60) return `hace ${mins} min`;
   const hs = Math.floor(mins / 60);
   if (hs < 24) return `hace ${hs} h`;
-  const days = Math.floor(hs / 24);
-  return `hace ${days} día${days !== 1 ? "s" : ""}`;
+  // Show actual date for older notifications
+  return fmtDateObj(d, { day: "numeric", month: "short", year: d.getFullYear() !== now.getFullYear() ? "numeric" : undefined });
 }
 
 export default function NotificationsPage() {
@@ -43,7 +47,7 @@ export default function NotificationsPage() {
     if (!userId) return;
     setLoading(true);
     try {
-      const res = await fetch(`${API}/api/v1/notifications?user_id=${userId}`);
+      const res = await apiFetch(`${API}/api/v1/notifications`);
       if (res.ok) {
         const data = await res.json();
         setItems(data.notifications);
@@ -61,35 +65,35 @@ export default function NotificationsPage() {
     load();
   }, [load]);
 
-  // Mark visible imported notifications as read on mount / tab switch
+  // Mark visible notifications as read on mount / tab switch
   useEffect(() => {
     if (!userId || items.length === 0 || tab !== "notificaciones") return;
-    const unread = items.filter(n => n.type === "IMPORTED" && !n.is_read);
+    const unread = items.filter(n => (n.type === "IMPORTED" || n.type === "ALERTA" || n.type === "INFO") && !n.is_read);
     if (unread.length === 0) return;
     Promise.all(
       unread.map(n =>
-        fetch(`${API}/api/v1/notifications/${n.id}/read?user_id=${userId}`, { method: "PATCH" })
+        apiFetch(`${API}/api/v1/notifications/${n.id}/read`, { method: "PATCH" })
       )
     ).then(() => {
       setItems(prev => prev.map(n =>
-        n.type === "IMPORTED" && !n.is_read ? { ...n, is_read: true } : n
+        (n.type === "IMPORTED" || n.type === "ALERTA") && !n.is_read ? { ...n, is_read: true } : n
       ));
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, userId, items.length]);
 
   function typeMatches(type: string, t: typeof tab) {
-    if (t === "notificaciones") return type === "IMPORTED";
+    if (t === "notificaciones") return type === "IMPORTED" || type === "ALERTA" || type === "INFO";
     return type === "MANUAL_REQUIRED";
   }
 
   const visible = items.filter(n => typeMatches(n.type, tab));
-  const unreadImported = items.filter(n => n.type === "IMPORTED" && !n.is_read).length;
+  const unreadImported = items.filter(n => (n.type === "IMPORTED" || n.type === "ALERTA" || n.type === "INFO") && !n.is_read).length;
   const unreadPending  = items.filter(n => n.type === "MANUAL_REQUIRED" && !n.is_read).length;
 
   async function handleDelete(id: string) {
     if (!userId) return;
-    await fetch(`${API}/api/v1/notifications/${id}?user_id=${userId}`, { method: "DELETE" });
+    await apiFetch(`${API}/api/v1/notifications/${id}`, { method: "DELETE" });
     setItems(prev => prev.filter(n => n.id !== id));
     if (justOpened === id) setJustOpened(null);
   }
@@ -97,7 +101,7 @@ export default function NotificationsPage() {
   async function handlePendingClick(n: NotificationItem) {
     if (!userId) return;
     if (!n.is_read) {
-      await fetch(`${API}/api/v1/notifications/${n.id}/read?user_id=${userId}`, { method: "PATCH" });
+      await apiFetch(`${API}/api/v1/notifications/${n.id}/read`, { method: "PATCH" });
       setItems(prev => prev.map(x => x.id === n.id ? { ...x, is_read: true } : x));
     }
     setJustOpened(n.id);
@@ -172,46 +176,23 @@ export default function NotificationsPage() {
             {visible.map(n => (
               <li key={n.id}>
                 {tab === "pendientes" ? (
-                  <div className={`rounded-2xl border transition-all ${
-                    n.is_read ? "bg-white border-slate-100" : "bg-amber-50 border-amber-200"
-                  }`}>
-                    {/* Main row */}
-                    <button
-                      onClick={() => handlePendingClick(n)}
-                      className="w-full text-left flex items-start gap-4 px-4 pt-4 pb-3 hover:opacity-80 transition-opacity"
-                    >
-                      <PendingIcon />
-                      <NotifContent n={n} />
-                      <ExternalLinkIcon />
-                    </button>
-
-                    {/* Actions row */}
-                    <div className="flex items-center justify-between px-4 pb-3 gap-2">
-                      {justOpened === n.id ? (
-                        <button
-                          onClick={() => handleDelete(n.id)}
-                          className="flex items-center gap-1.5 text-xs font-black text-green-600 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-xl transition-all"
-                        >
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
-                          Listo, lo descargué
-                        </button>
-                      ) : (
-                        <span />
-                      )}
-                      <button
-                        onClick={() => handleDelete(n.id)}
-                        className="flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-red-500 transition-colors px-2 py-1.5 rounded-xl hover:bg-red-50"
-                      >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                        Borrar
-                      </button>
-                    </div>
-                  </div>
+                  <PendingCard
+                    n={n}
+                    justOpened={justOpened === n.id}
+                    onClick={() => handlePendingClick(n)}
+                    onDelete={() => handleDelete(n.id)}
+                  />
                 ) : (
                   <div className={`flex items-start gap-4 px-4 py-4 rounded-2xl border ${
-                    n.is_read ? "bg-white border-slate-100" : "bg-blue-50 border-blue-200"
+                    n.is_read
+                      ? "bg-white border-slate-100"
+                      : n.type === "ALERTA"
+                        ? "bg-red-50 border-red-200"
+                        : n.type === "INFO"
+                          ? "bg-teal-50 border-teal-200"
+                          : "bg-blue-50 border-blue-200"
                   }`}>
-                    <ImportedIcon />
+                    {n.type === "ALERTA" ? <AlertIcon /> : n.type === "INFO" ? <InfoIcon /> : <ImportedIcon />}
                     <NotifContent n={n} />
                     <button
                       onClick={() => handleDelete(n.id)}
@@ -231,14 +212,105 @@ export default function NotificationsPage() {
   );
 }
 
+interface ManualBody {
+  subject?: string;
+  sender_name?: string;
+  sender_domain?: string;
+  last_four?: string | null;
+  email_date?: string | null;
+}
+
+function parseManualBody(body: string | null): ManualBody | null {
+  if (!body) return null;
+  try { return JSON.parse(body); } catch { return null; }
+}
+
+function PendingCard({ n, justOpened, onClick, onDelete }: {
+  n: NotificationItem;
+  justOpened: boolean;
+  onClick: () => void;
+  onDelete: () => void;
+}) {
+  const meta = parseManualBody(n.body);
+  const emailDateStr = meta?.email_date
+    ? fmtDateObj(new Date(meta.email_date), { day: "numeric", month: "short", year: "numeric" })
+    : null;
+  const notifDateStr = fmtDateObj(new Date(n.created_at), { day: "numeric", month: "short", year: "numeric" });
+
+  return (
+    <div className={`rounded-2xl border transition-all ${n.is_read ? "bg-white border-slate-100" : "bg-amber-50 border-amber-200"}`}>
+      <button
+        onClick={onClick}
+        className="w-full text-left px-4 pt-4 pb-3 hover:opacity-80 transition-opacity"
+      >
+        <div className="flex items-start gap-3">
+          <PendingIcon />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-black text-slate-800 text-sm leading-tight">{n.title}</p>
+              <ExternalLinkIcon />
+            </div>
+
+            {meta ? (
+              <>
+                <p className="text-slate-600 text-xs mt-1 leading-snug line-clamp-2">{meta.subject}</p>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  {meta.last_four && (
+                    <span className="text-[10px] font-black bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">
+                      •••• {meta.last_four}
+                    </span>
+                  )}
+                  {emailDateStr && (
+                    <span className="text-[10px] font-bold text-slate-400">
+                      Recibido: {emailDateStr}
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : (
+              n.body && <p className="text-slate-500 text-xs mt-0.5 leading-snug">{n.body}</p>
+            )}
+
+            <p className="text-[10px] text-slate-300 mt-1.5">Detectado el {notifDateStr}</p>
+          </div>
+        </div>
+      </button>
+
+      <div className="flex items-center justify-between px-4 pb-3 gap-2">
+        {justOpened ? (
+          <button
+            onClick={onDelete}
+            className="flex items-center gap-1.5 text-xs font-black text-green-600 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-xl transition-all"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Listo, lo descargué
+          </button>
+        ) : <span />}
+        <button
+          onClick={onDelete}
+          className="flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-red-500 transition-colors px-2 py-1.5 rounded-xl hover:bg-red-50"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          Borrar
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function NotifContent({ n }: { n: NotificationItem }) {
+  const fullDate = fmtDateObj(new Date(n.created_at), {
+    day: "numeric", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  });
   return (
     <div className="flex-1 min-w-0">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <p className="font-black text-slate-800 text-sm leading-tight">{n.title}</p>
-        <span className="text-xs text-slate-400 flex-shrink-0">{timeAgo(n.created_at)}</span>
+        <span className="text-[10px] text-slate-400 flex-shrink-0 mt-0.5 text-right">{formatDate(n.created_at)}</span>
       </div>
       {n.body && <p className="text-slate-500 text-xs mt-0.5 leading-snug">{n.body}</p>}
+      <p className="text-[10px] text-slate-300 mt-1">{fullDate}</p>
     </div>
   );
 }
@@ -275,5 +347,29 @@ function ExternalLinkIcon() {
       <polyline points="15 3 21 3 21 9"/>
       <line x1="10" y1="14" x2="21" y2="3"/>
     </svg>
+  );
+}
+
+function AlertIcon() {
+  return (
+    <div className="w-9 h-9 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" strokeLinecap="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/>
+        <line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    </div>
+  );
+}
+
+function InfoIcon() {
+  return (
+    <div className="w-9 h-9 rounded-xl bg-teal-100 flex items-center justify-center flex-shrink-0">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0d9488" strokeWidth="2" strokeLinecap="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="16" x2="12" y2="12"/>
+        <line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
+    </div>
   );
 }

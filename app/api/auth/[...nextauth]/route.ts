@@ -2,7 +2,9 @@ import NextAuth from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 
-const authOptions = {
+const API = process.env.NEXT_PUBLIC_API_URL;
+
+export const authOptions = {
   pages: {
     signIn: "/login",
   },
@@ -27,7 +29,7 @@ const authOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
         try {
-          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/login`, {
+          const res = await fetch(`${API}/api/v1/auth/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -36,8 +38,14 @@ const authOptions = {
             }),
           });
           if (!res.ok) return null;
-          const user = await res.json();
-          return user ?? null;
+          const data = await res.json();
+          // Devolvemos el token del backend junto con los datos del usuario
+          return {
+            id:           data.user_id,
+            email:        data.email,
+            name:         data.name,
+            backendToken: data.access_token,
+          };
         } catch {
           return null;
         }
@@ -46,14 +54,21 @@ const authOptions = {
   ],
   callbacks: {
     // @ts-ignore
-    async jwt({ token, account }) {
-      if (account?.access_token) {
+    async jwt({ token, user, account }) {
+      // Login con email/password: user viene del authorize() de arriba
+      if (user?.backendToken) {
+        token.backendToken = user.backendToken;
+      }
+
+      // Login con Google
+      if (account?.provider === "google" && account.access_token) {
         token.accessToken  = account.access_token;
         token.refreshToken = account.refresh_token;
         token.tokenExpiry  = account.expires_at;
-        // Auto-save Gmail tokens to backend when user signs in with Google
+
+        // Guardar tokens de Gmail en el backend
         if (account.refresh_token) {
-          await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/store-token`, {
+          await fetch(`${API}/api/v1/gmail/store-token`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -66,7 +81,25 @@ const authOptions = {
             }),
           }).catch(() => {});
         }
+
+        // Obtener token del backend para este usuario de Google
+        try {
+          const res = await fetch(`${API}/api/v1/auth/google`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              google_id: token.sub,
+              email:     token.email,
+              name:      token.name,
+            }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            token.backendToken = data.access_token;
+          }
+        } catch {}
       }
+
       return token;
     },
     // @ts-ignore
@@ -75,6 +108,9 @@ const authOptions = {
         // @ts-ignore
         session.user.id = token.sub;
       }
+      // Exponer el token del backend en la sesión para que el frontend lo use
+      // @ts-ignore
+      session.backendToken = token.backendToken ?? null;
       return session;
     },
   },

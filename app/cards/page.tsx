@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import StatementCard, { Statement } from "@/components/StatementCard";
 import AppHeader from "@/components/AppHeader";
 import { useStatements } from "@/hooks/useStatements";
+import { useT } from "@/context/LanguageContext";
 
 type SortKey = "deuda_desc" | "deuda_asc" | "vencimiento" | "banco";
 
@@ -22,6 +23,7 @@ function groupCards(tarjetas: Statement[]): Statement[][] {
 export default function CardsPage() {
   const { data: session } = useSession();
   const router = useRouter();
+  const t = useT();
   const { userId, setUserId, setUserEmail, tarjetas, buscarTarjetas, eliminarTarjeta } = useStatements();
 
   const [search, setSearch]       = useState("");
@@ -79,11 +81,11 @@ export default function CardsPage() {
     return all;
   }, [tarjetas, search, sort, bankFilter]);
 
-  const SORT_OPTIONS: { key: SortKey; label: string }[] = [
-    { key: "vencimiento", label: "Próximo a vencer" },
-    { key: "deuda_desc",  label: "Mayor deuda" },
-    { key: "deuda_asc",   label: "Menor deuda" },
-    { key: "banco",       label: "Por banco" },
+  const SORT_OPTIONS: { key: SortKey; labelKey: string }[] = [
+    { key: "vencimiento", labelKey: "cards.sortDueDate" },
+    { key: "deuda_desc",  labelKey: "cards.sortDebtDesc" },
+    { key: "deuda_asc",   labelKey: "cards.sortDebtAsc" },
+    { key: "banco",       labelKey: "cards.sortBank" },
   ];
 
   return (
@@ -97,9 +99,9 @@ export default function CardsPage() {
         {/* Title */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-black text-slate-800 tracking-tight">Mis tarjetas</h1>
+            <h1 className="text-3xl font-black text-slate-800 tracking-tight">{t("cards.title")}</h1>
             <p className="text-slate-400 text-sm mt-1">
-              {groups.length === 0 ? "Sin resultados" : `${groups.length} ${groups.length === 1 ? "tarjeta" : "tarjetas"}`}
+              {groups.length === 0 ? t("cards.noResults") : `${groups.length} ${groups.length === 1 ? t("cards.count_one") : t("cards.count_other")}`}
             </p>
           </div>
         </div>
@@ -116,7 +118,7 @@ export default function CardsPage() {
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Buscar por banco, alias o últimos 4 dígitos..."
+              placeholder={t("cards.searchPlaceholder")}
               className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-800 text-sm font-medium placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-[#090957]/20 focus:border-[#090957] transition-all"
             />
           </div>
@@ -133,7 +135,7 @@ export default function CardsPage() {
                     : "bg-white border border-slate-200 text-slate-500 hover:border-[#090957]/30 hover:text-[#090957]"
                 }`}
               >
-                {opt.label}
+                {t(opt.labelKey)}
               </button>
             ))}
           </div>
@@ -166,7 +168,7 @@ export default function CardsPage() {
                 <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
               </svg>
             </div>
-            <p className="text-slate-400 font-bold text-sm">No se encontraron tarjetas</p>
+            <p className="text-slate-400 font-bold text-sm">{t("cards.empty")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

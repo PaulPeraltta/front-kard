@@ -4,6 +4,10 @@ import { useSession, signOut } from "next-auth/react";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
+import { apiFetch } from "@/utils/apiFetch";
+import { useLanguage, useT, type Locale } from "@/context/LanguageContext";
+import { usePlan } from "@/context/PlanContext";
+import { useProUpgrade } from "@/context/ProUpgradeContext";
 
 interface Statement {
   id: string;
@@ -15,36 +19,6 @@ interface Statement {
   payment_status: "PENDING" | "MINIMUM_PAID" | "FULLY_PAID";
 }
 
-const PLAN_FREE = {
-  id: "free",
-  name: "Gratuito",
-  badge: "Beta",
-  badgeColor: "bg-[#5ce1e6]/20 text-[#090957]",
-  price: "Sin costo",
-  features: [
-    "Hasta 5 resúmenes activos",
-    "Extracción automática",
-    "Calculadora de intereses",
-    "Soporte por email",
-  ],
-  limits: ["Sin historial de más de 3 meses"],
-};
-
-const PLAN_PRO = {
-  id: "pro",
-  name: "Pro",
-  badge: "Próximamente",
-  badgeColor: "bg-slate-100 text-slate-400",
-  price: "$ por mes",
-  features: [
-    "Resúmenes ilimitados",
-    "Historial completo",
-    "Exportar a Excel / PDF",
-    "Alertas inteligentes",
-    "Soporte prioritario",
-  ],
-  limits: [],
-};
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -55,6 +29,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 function InfoField({ label, value, editable, onEdit }: {
   label: string; value: string; editable?: boolean; onEdit?: () => void;
 }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-between py-3.5 border-b border-slate-50 last:border-0">
       <div>
@@ -66,16 +41,26 @@ function InfoField({ label, value, editable, onEdit }: {
           onClick={onEdit}
           className="text-[#090957] text-xs font-black hover:underline flex-shrink-0 ml-4"
         >
-          Editar
+          {t("profile.edit")}
         </button>
       )}
     </div>
   );
 }
 
+const LANG_OPTIONS: { value: Locale; flag: string; label: string }[] = [
+  { value: "es", flag: "🇦🇷", label: "Español" },
+  { value: "en", flag: "🇺🇸", label: "English" },
+  { value: "pt", flag: "🇧🇷", label: "Português" },
+];
+
 export default function ProfilePage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const { locale, setLocale } = useLanguage();
+  const t = useT();
+  const { effectivePlan, trialDaysLeft, isFree } = usePlan();
+  const showUpgrade = useProUpgrade();
 
   const [statements, setStatements] = useState<Statement[]>([]);
   const [loadingStats, setLoadingStats] = useState(true);
@@ -98,28 +83,32 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!session?.user?.id) return;
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/${session.user.id}/profile`)
+    apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/${session.user.id}/profile`)
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (!data) return;
-        if (data.name) setDisplayName(data.name);
-        if (data.dni)  setDni(data.dni);
+        if (data.name) {
+          setDisplayName(data.name);
+        } else if (session.user?.name) {
+          // Name exists in session (from Google) but not in DB yet — persist it
+          saveProfile({ name: session.user.name });
+        }
+        if (data.dni) setDni(data.dni);
       })
       .catch(() => {});
-  }, [session]);
+  }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function saveProfile(updates: { name?: string; dni?: string }) {
     if (!session?.user?.id) return;
     setSavingProfile(true);
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/${session.user.id}/profile`, {
+    apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/${session.user.id}/profile`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(updates),
     })
       .then(r => r.json())
       .then(data => {
-        if (data.name !== undefined) setDisplayName(data.name ?? "");
-        if (data.dni  !== undefined) setDni(data.dni ?? "");
+        if (updates.name !== undefined && data.name) setDisplayName(data.name);
+        if (updates.dni  !== undefined) setDni(data.dni ?? "");
       })
       .catch(() => {})
       .finally(() => setSavingProfile(false));
@@ -127,7 +116,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!session?.user?.id) return;
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/statements/user/${session.user.id}`)
+    apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/statements/user/${session.user.id}`)
       .then(r => r.json())
       .then(data => setStatements(Array.isArray(data) ? data : []))
       .catch(() => {})
@@ -136,7 +125,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!session?.user?.id) return;
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/status?user_id=${session.user.id}`)
+    apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/status`)
       .then(r => r.json())
       .then(data => {
         setGmailConnected(data.connected);
@@ -147,7 +136,7 @@ export default function ProfilePage() {
 
   function connectGmail() {
     if (!session?.user?.id) return;
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/auth-url?user_id=${session.user.id}`)
+    apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/auth-url`)
       .then(r => r.json())
       .then(data => { window.location.href = data.url; })
       .catch(() => {});
@@ -155,7 +144,7 @@ export default function ProfilePage() {
 
   function disconnectGmail() {
     if (!session?.user?.id) return;
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/disconnect?user_id=${session.user.id}`, {
+    apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/disconnect`, {
       method: "DELETE",
     })
       .then(() => { setGmailConnected(false); setGmailLastSync(null); setGmailSyncResult(null); })
@@ -166,16 +155,20 @@ export default function ProfilePage() {
     if (!session?.user?.id) return;
     setGmailSyncing(true);
     setGmailSyncResult(null);
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/sync?user_id=${session.user.id}`, {
+    apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/sync`, {
       method: "POST",
     })
       .then(r => r.json())
       .then(data => {
         setGmailLastSync(new Date().toISOString());
+        const pending = data.manual_required?.length ?? 0;
         if (data.processed > 0) {
-          setGmailSyncResult(`${data.processed} resumen${data.processed > 1 ? "es" : ""} importado${data.processed > 1 ? "s" : ""} correctamente.`);
+          const base = data.processed === 1 ? t("upload.syncImportedOne") : t("upload.syncImportedMany", { n: data.processed });
+          setGmailSyncResult(pending > 0 ? `${base} · ${pending} pendiente${pending > 1 ? "s" : ""} en la pestaña Pendientes` : base);
+        } else if (pending > 0) {
+          setGmailSyncResult(`${pending} email${pending > 1 ? "s" : ""} requiere${pending > 1 ? "n" : ""} descarga manual — revisá la pestaña Pendientes en Notificaciones`);
         } else {
-          setGmailSyncResult("No se encontraron resúmenes nuevos.");
+          setGmailSyncResult(t("upload.syncNoNew"));
         }
       })
       .catch(() => setGmailSyncResult("Error al sincronizar."))
@@ -234,7 +227,7 @@ export default function ProfilePage() {
           <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
             <path d="m15 18-6-6 6-6"/>
           </svg>
-          Volver
+          {t("profile.back")}
         </button>
 
         {/* ── Avatar card ── */}
@@ -255,22 +248,34 @@ export default function ProfilePage() {
                 <h1 className="text-2xl font-black text-slate-800 leading-tight">{displayName || "Usuario"}</h1>
                 <p className="text-slate-400 text-sm mt-0.5">{session.user?.email}</p>
               </div>
-              <span className="mt-1 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-slate-100 text-slate-400">
-                Plan gratuito
-              </span>
+              {effectivePlan === "TRIAL" ? (
+                <span className="mt-1 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-[#5ce1e6]/20 text-[#090957]">
+                  {trialDaysLeft !== null
+                    ? t("paywall.trialActive", { n: trialDaysLeft })
+                    : t("paywall.trialBadge")}
+                </span>
+              ) : effectivePlan === "PREMIUM" ? (
+                <span className="mt-1 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-amber-100 text-amber-700">
+                  {t("profile.planPro")}
+                </span>
+              ) : (
+                <span className="mt-1 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-slate-100 text-slate-400">
+                  {t("profile.freePlan")}
+                </span>
+              )}
             </div>
           </div>
         </div>
 
         {/* ── Información personal ── */}
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
-          <SectionTitle>Información personal</SectionTitle>
+          <SectionTitle>{t("profile.personalInfo")}</SectionTitle>
 
           {editingName ? (
             <div className="space-y-3">
               <div>
                 <label className="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
-                  Nombre para mostrar
+                  {t("profile.displayName")}
                 </label>
                 <input
                   autoFocus
@@ -286,7 +291,7 @@ export default function ProfilePage() {
                   onClick={() => { setEditingName(false); }}
                   className="flex-1 border border-slate-200 text-slate-500 font-bold py-2.5 rounded-2xl text-sm hover:bg-slate-50 transition-all"
                 >
-                  Cancelar
+                  {t("common.cancel")}
                 </button>
                 <button
                   onClick={() => {
@@ -298,21 +303,21 @@ export default function ProfilePage() {
                   disabled={savingProfile}
                   className="flex-1 bg-[#090957] text-white font-black py-2.5 rounded-2xl text-sm hover:bg-[#0c0c7a] transition-all disabled:opacity-50"
                 >
-                  Guardar
+                  {t("profile.save")}
                 </button>
               </div>
             </div>
           ) : (
             <div>
               <InfoField
-                label="Nombre"
+                label={t("profile.nameLabel")}
                 value={displayName || "—"}
                 editable
                 onEdit={() => { setTempName(displayName); setEditingName(true); }}
               />
-              <InfoField label="Email principal" value={session.user?.email ?? "—"} />
+              <InfoField label={t("profile.emailLabel")} value={session.user?.email ?? "—"} />
               <InfoField
-                label="Proveedor de acceso"
+                label={t("profile.accessProvider")}
                 value="Google"
               />
 
@@ -321,7 +326,7 @@ export default function ProfilePage() {
                 <div className="py-3.5 space-y-3">
                   <div>
                     <label className="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
-                      DNI
+                      {t("profile.dniLabel")}
                     </label>
                     <input
                       autoFocus
@@ -330,11 +335,11 @@ export default function ProfilePage() {
                       value={tempDni}
                       onChange={e => setTempDni(e.target.value.replace(/\D/g, ""))}
                       maxLength={11}
-                      placeholder="Sin puntos ni espacios"
+                      placeholder={t("profile.dniPlaceholder")}
                       className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-slate-800 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[#090957]/20 focus:border-[#090957] transition-all"
                     />
                     <p className="text-[10px] text-slate-400 mt-1.5">
-                      Se usa para desencriptar resúmenes bancarios protegidos con contraseña.
+                      {t("profile.dniHint")}
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -342,34 +347,34 @@ export default function ProfilePage() {
                       onClick={() => setEditingDni(false)}
                       className="flex-1 border border-slate-200 text-slate-500 font-bold py-2.5 rounded-2xl text-sm hover:bg-slate-50 transition-all"
                     >
-                      Cancelar
+                      {t("common.cancel")}
                     </button>
                     <button
                       onClick={() => { saveProfile({ dni: tempDni }); setEditingDni(false); }}
                       disabled={savingProfile}
                       className="flex-1 bg-[#090957] text-white font-black py-2.5 rounded-2xl text-sm hover:bg-[#0c0c7a] transition-all disabled:opacity-50"
                     >
-                      Guardar
+                      {t("profile.save")}
                     </button>
                   </div>
                 </div>
               ) : (
                 <div className="flex items-center justify-between py-3.5">
                   <div>
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">DNI</p>
+                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{t("profile.dniLabel")}</p>
                     {dni ? (
                       <p className="text-slate-800 font-bold text-sm">
                         {"•".repeat(Math.max(0, dni.length - 3))}{dni.slice(-3)}
                       </p>
                     ) : (
-                      <p className="text-slate-300 font-bold text-sm italic">Sin configurar</p>
+                      <p className="text-slate-300 font-bold text-sm italic">{t("profile.dniNotSet")}</p>
                     )}
                   </div>
                   <button
                     onClick={() => { setTempDni(dni); setEditingDni(true); }}
                     className="text-[#090957] text-xs font-black hover:underline flex-shrink-0 ml-4"
                   >
-                    {dni ? "Editar" : "Agregar"}
+                    {dni ? t("profile.edit") : t("profile.add")}
                   </button>
                 </div>
               )}
@@ -379,7 +384,7 @@ export default function ProfilePage() {
 
         {/* ── Gmail ── */}
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
-          <SectionTitle>Importación automática</SectionTitle>
+          <SectionTitle>{t("profile.autoImport")}</SectionTitle>
 
           <div className="flex items-start gap-4">
             {/* Gmail icon */}
@@ -395,18 +400,16 @@ export default function ProfilePage() {
                 <p className="font-black text-slate-800 text-sm">Gmail</p>
                 {gmailConnected && (
                   <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-green-100 text-green-700">
-                    Conectado
+                    {t("profile.connected")}
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
-                {gmailConnected
-                  ? "Kard escanea tu bandeja y detecta resúmenes de bancos automáticamente."
-                  : "Conectá tu Gmail para que Kard importe tus resúmenes automáticamente."}
+                {gmailConnected ? t("profile.gmailConnectedDesc") : t("profile.gmailDisconnectedDesc")}
               </p>
               {gmailConnected && gmailLastSync && (
                 <p className="text-[10px] text-slate-300 font-bold mt-1">
-                  Última sincronización: {new Date(gmailLastSync).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}
+                  {t("profile.lastSync", { date: new Date(gmailLastSync).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) })}
                 </p>
               )}
               {gmailSyncResult && (
@@ -416,7 +419,7 @@ export default function ProfilePage() {
           </div>
 
           <div className="flex gap-2 mt-4">
-            {gmailConnected ? (
+            {gmailConnected && !isFree ? (
               <>
                 <button
                   onClick={syncGmail}
@@ -431,25 +434,41 @@ export default function ProfilePage() {
                       <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
                     </svg>
                   )}
-                  {gmailSyncing ? "Sincronizando…" : "Sincronizar ahora"}
+                  {gmailSyncing ? t("profile.syncing") : t("profile.syncNow")}
                 </button>
                 <button
                   onClick={disconnectGmail}
                   className="px-4 py-2.5 rounded-2xl border border-slate-200 text-slate-400 text-sm font-bold hover:bg-slate-50 hover:text-red-400 transition-all"
                 >
-                  Desconectar
+                  {t("profile.disconnect")}
                 </button>
               </>
             ) : (
               <button
-                onClick={connectGmail}
-                className="w-full flex items-center justify-center gap-2 bg-[#090957] text-white font-black py-2.5 rounded-2xl text-sm hover:bg-[#0c0c7a] transition-all"
+                onClick={() => isFree ? showUpgrade("plans.proF2") : connectGmail()}
+                className={`w-full flex items-center justify-center gap-2 font-black py-2.5 rounded-2xl text-sm transition-all ${
+                  isFree
+                    ? "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                    : "bg-[#090957] text-white hover:bg-[#0c0c7a]"
+                }`}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                  <polyline points="22,6 12,13 2,6"/>
-                </svg>
-                Conectar Gmail
+                {isFree ? (
+                  <>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    {t("profile.connect")}
+                    <span className="text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600 ml-0.5">Pro</span>
+                  </>
+                ) : (
+                  <>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                      <polyline points="22,6 12,13 2,6"/>
+                    </svg>
+                    {t("profile.connect")}
+                  </>
+                )}
               </button>
             )}
           </div>
@@ -457,80 +476,159 @@ export default function ProfilePage() {
 
         {/* ── Suscripción ── */}
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
-          <SectionTitle>Suscripción</SectionTitle>
+          <SectionTitle>{t("profile.subscription")}</SectionTitle>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Plan actual */}
-            <div className="relative rounded-2xl border-2 border-[#090957] bg-[#090957]/3 p-4">
-              <div className="flex items-center justify-between mb-3">
-                <p className="font-black text-[#090957] text-base">{PLAN_FREE.name}</p>
-                <div className="flex items-center gap-1.5">
-                  <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${PLAN_FREE.badgeColor}`}>
-                    {PLAN_FREE.badge}
-                  </span>
-                  <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-green-100 text-green-700">
-                    Activo
-                  </span>
+          <div className="space-y-3">
+
+            {/* Trial card — full detail */}
+            {effectivePlan === "TRIAL" && (
+              <div className="rounded-2xl overflow-hidden border-2 border-[#090957]/20">
+                {/* Header */}
+                <div className="bg-gradient-to-br from-[#090957] to-[#1a1a8c] px-4 pt-4 pb-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-white/40">{t("paywall.trialBadge")}</span>
+                      <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#5ce1e6]/20 text-[#5ce1e6]">
+                        {t("profile.planActive")}
+                      </span>
+                    </div>
+                    {trialDaysLeft !== null && (
+                      <span className="text-[9px] font-black text-white/60">{t("plans.trialTagline", { n: trialDaysLeft })}</span>
+                    )}
+                  </div>
+                  <p className="text-white font-black text-base leading-tight">{t("plans.trialHasAll")}</p>
+                </div>
+
+                {/* Pro features available NOW */}
+                <div className="bg-white px-4 py-3">
+                  <ul className="space-y-2">
+                    {(["plans.proF2","plans.proF3","plans.proF4","plans.proF5","plans.proF6"] as string[]).map(key => (
+                      <li key={key} className="flex items-center gap-2.5 text-xs text-slate-700">
+                        <div className="w-5 h-5 rounded-lg bg-[#5ce1e6]/15 flex items-center justify-center flex-shrink-0">
+                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="3" strokeLinecap="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                          </svg>
+                        </div>
+                        <span className="font-bold">{t(key)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* What they'll lose */}
+                <div className="bg-slate-50 px-4 py-3 border-t border-slate-100">
+                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">
+                    {t("plans.trialWillLose")}
+                  </p>
+                  <ul className="space-y-1.5">
+                    {(["plans.freeL1","plans.freeL2","plans.freeL3","plans.freeL4"] as string[]).map(key => (
+                      <li key={key} className="flex items-start gap-2 text-xs text-slate-400">
+                        <svg className="w-3.5 h-3.5 text-red-300 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                        {t(key)}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-200 font-semibold">
+                    {t("plans.trialAfterLabel")}
+                  </p>
                 </div>
               </div>
-              <p className="text-[#090957] font-black text-xl mb-3">{PLAN_FREE.price}</p>
-              <ul className="space-y-1.5">
-                {PLAN_FREE.features.map(f => (
-                  <li key={f} className="flex items-start gap-2 text-xs text-slate-600">
-                    <svg className="w-3.5 h-3.5 text-[#090957] mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                    {f}
-                  </li>
-                ))}
-                {PLAN_FREE.limits.map(l => (
-                  <li key={l} className="flex items-start gap-2 text-xs text-slate-400">
-                    <svg className="w-3.5 h-3.5 text-slate-300 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                    {l}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            )}
 
-            {/* Plan Pro - coming soon */}
-            <div className="relative rounded-2xl border-2 border-slate-100 bg-slate-50 p-4 opacity-60">
-              <div className="flex items-center justify-between mb-3">
-                <p className="font-black text-slate-500 text-base">{PLAN_PRO.name}</p>
-                <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${PLAN_PRO.badgeColor}`}>
-                  {PLAN_PRO.badge}
-                </span>
+            {/* Free plan card — only shown when FREE (not during TRIAL, trial card covers it) */}
+            {effectivePlan === "FREE" && (
+              <div className="rounded-2xl border-2 border-[#090957] bg-[#090957]/[0.03] p-4">
+                <div className="flex items-start justify-between mb-3">
+                  <div>
+                    <p className="font-black text-base leading-tight text-[#090957]">{t("plans.freeName")}</p>
+                    <p className="text-xl font-black mt-0.5 text-[#090957]">{t("plans.noCost")}</p>
+                  </div>
+                  <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-[#5ce1e6]/20 text-[#090957] flex-shrink-0">
+                    {t("plans.currentBadge")}
+                  </span>
+                </div>
+
+                <ul className="space-y-1.5">
+                  {(["plans.freeF1","plans.freeF2","plans.freeF3","plans.freeF4","plans.freeF5"] as string[]).map(key => (
+                    <li key={key} className="flex items-start gap-2 text-xs text-slate-600">
+                      <svg className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[#090957]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                      {t(key)}
+                    </li>
+                  ))}
+                </ul>
+
+                <ul className="space-y-1.5 mt-2.5 pt-2.5 border-t border-slate-100">
+                  {(["plans.freeL1","plans.freeL2","plans.freeL3","plans.freeL4"] as string[]).map(key => (
+                    <li key={key} className="flex items-start gap-2 text-xs text-slate-400">
+                      <svg className="w-3.5 h-3.5 text-slate-200 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                      </svg>
+                      {t(key)}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <p className="text-slate-400 font-black text-xl mb-3">{PLAN_PRO.price}</p>
+            )}
+
+            {/* Pro plan card */}
+            <div className={`rounded-2xl border-2 p-4 transition-all ${
+              effectivePlan === "PREMIUM"
+                ? "border-[#090957] bg-[#090957]/[0.03]"
+                : "border-slate-100 bg-slate-50/60 opacity-75"
+            }`}>
+              <div className="flex items-start justify-between mb-3">
+                <div>
+                  <p className={`font-black text-base leading-tight ${effectivePlan === "PREMIUM" ? "text-[#090957]" : "text-slate-500"}`}>
+                    {t("plans.proName")}
+                  </p>
+                  <p className={`text-sm font-bold mt-0.5 ${effectivePlan === "PREMIUM" ? "text-[#090957]" : "text-slate-400"}`}>
+                    {t("plans.pricePerMonth")}
+                  </p>
+                </div>
+                {effectivePlan === "PREMIUM" ? (
+                  <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-[#5ce1e6]/20 text-[#090957] flex-shrink-0">
+                    {t("plans.currentBadge")}
+                  </span>
+                ) : (
+                  <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-slate-100 text-slate-400 flex-shrink-0">
+                    {t("plans.soonBadge")}
+                  </span>
+                )}
+              </div>
+
               <ul className="space-y-1.5">
-                {PLAN_PRO.features.map(f => (
-                  <li key={f} className="flex items-start gap-2 text-xs text-slate-400">
-                    <svg className="w-3.5 h-3.5 text-slate-300 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                      <polyline points="20 6 9 17 4 12"/>
+                {(["plans.proF1","plans.proF2","plans.proF3","plans.proF4","plans.proF5","plans.proF6"] as string[]).map(key => (
+                  <li key={key} className="flex items-start gap-2 text-xs text-slate-500">
+                    <svg className="w-3.5 h-3.5 text-amber-400 mt-0.5 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                     </svg>
-                    {f}
+                    {t(key)}
                   </li>
                 ))}
               </ul>
             </div>
-          </div>
 
-          {/* Upgrade CTA */}
-          <button
-            disabled
-            className="mt-4 w-full flex items-center justify-center gap-2 bg-slate-100 text-slate-400 font-black py-3.5 rounded-2xl text-sm cursor-not-allowed"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-            </svg>
-            Mejorar a Pro — Próximamente
-          </button>
+            {/* Upgrade CTA */}
+            <button
+              disabled
+              className="w-full flex items-center justify-center gap-2 bg-slate-100 text-slate-400 font-black py-3.5 rounded-2xl text-sm cursor-not-allowed select-none"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+              </svg>
+              {t("plans.upgradeComingSoon")}
+            </button>
+
+          </div>
         </div>
 
         {/* ── Resumen de cuenta ── */}
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
-          <SectionTitle>Resumen de cuenta</SectionTitle>
+          <SectionTitle>{t("profile.accountSummary")}</SectionTitle>
           {loadingStats ? (
             <div className="flex justify-center py-6">
               <div className="w-6 h-6 border-2 border-[#090957] border-t-transparent rounded-full animate-spin" />
@@ -538,31 +636,52 @@ export default function ProfilePage() {
           ) : (
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-slate-50 px-4 py-3">
-                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Tarjetas registradas</p>
+                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">{t("profile.registeredCards")}</p>
                 <p className="font-black text-2xl text-slate-800">{stats.uniqueCards}</p>
               </div>
               <div className="rounded-2xl bg-slate-50 px-4 py-3">
-                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Pendientes de pago</p>
+                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">{t("profile.pendingPayment")}</p>
                 <p className={`font-black text-2xl ${stats.pendingCards > 0 ? "text-red-500" : "text-slate-800"}`}>
                   {stats.pendingCards}
                 </p>
               </div>
               {Object.entries(stats.totalsByCurrency).map(([cur, amt]) => (
                 <div key={cur} className="col-span-2 rounded-2xl bg-slate-50 px-4 py-3">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Total pendiente {cur}</p>
+                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">{t("profile.totalPending", { currency: cur })}</p>
                   <p className="font-black text-2xl text-slate-800">{fmtMoney(amt, cur)}</p>
                 </div>
               ))}
               {Object.keys(stats.totalsByCurrency).length === 0 && (
-                <div className="col-span-2 py-4 text-center text-slate-300 font-bold text-sm">Sin deuda pendiente</div>
+                <div className="col-span-2 py-4 text-center text-slate-300 font-bold text-sm">{t("profile.noDebt")}</div>
               )}
             </div>
           )}
         </div>
 
+        {/* ── Idioma ── */}
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
+          <SectionTitle>{t("profile.language")}</SectionTitle>
+          <div className="flex gap-2 flex-wrap">
+            {LANG_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setLocale(opt.value)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold border-2 transition-all ${
+                  locale === opt.value
+                    ? "border-[#090957] bg-[#090957]/5 text-[#090957]"
+                    : "border-slate-100 text-slate-500 hover:border-slate-300 hover:bg-slate-50"
+                }`}
+              >
+                <span className="text-base leading-none">{opt.flag}</span>
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* ── Cuenta / Cerrar sesión ── */}
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-          <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 px-6 pt-5 pb-1">Cuenta</p>
+          <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 px-6 pt-5 pb-1">{t("profile.account")}</p>
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
             className="w-full flex items-center gap-3 px-6 py-4 text-sm font-bold text-red-500 hover:bg-red-50 transition-colors border-t border-slate-100 mt-2"
@@ -572,7 +691,7 @@ export default function ProfilePage() {
               <polyline points="16 17 21 12 16 7"/>
               <line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
-            Cerrar sesión
+            {t("profile.logout")}
           </button>
         </div>
 

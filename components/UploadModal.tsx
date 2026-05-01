@@ -1,5 +1,10 @@
 "use client";
 import { useState, useRef, useCallback, useEffect } from "react";
+import { useT } from "@/context/LanguageContext";
+import { usePlan } from "@/context/PlanContext";
+import { useProUpgrade } from "@/context/ProUpgradeContext";
+import { fmtDate } from "@/utils/formatDate";
+import { apiFetch } from "@/utils/apiFetch";
 
 type Step = "idle" | "uploading" | "preview" | "saving" | "gmail-syncing" | "gmail-done" | "gmail-passwords";
 
@@ -39,9 +44,7 @@ const formatPreviewMoney = (amount: string, currency: string) => {
 
 const formatPreviewDate = (d: string) => {
   if (!d) return "—";
-  return new Date(d + "T00:00:00").toLocaleDateString(undefined, {
-    day: "2-digit", month: "long", year: "numeric",
-  });
+  return fmtDate(d, { day: "2-digit", month: "long", year: "numeric" });
 };
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -54,6 +57,9 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export default function UploadModal({ userId, userEmail, onSuccess, onClose }: UploadModalProps) {
+  const t = useT();
+  const { isFree } = usePlan();
+  const showUpgrade = useProUpgrade();
   const [step, setStep]         = useState<Step>("idle");
   const [dragging, setDragging] = useState(false);
   const [error, setError]       = useState("");
@@ -62,14 +68,14 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
   const fileInputRef            = useRef<HTMLInputElement>(null);
 
   const [gmailConnected, setGmailConnected]   = useState(false);
-  const [gmailResult, setGmailResult]         = useState<{ processed: number; skipped: number; encrypted: number } | null>(null);
+  const [gmailResult, setGmailResult]         = useState<{ processed: number; skipped: number; encrypted: number; manualRequired: number } | null>(null);
   const [needsPassword, setNeedsPassword]     = useState<{ filename: string; sender: string; subject: string }[]>([]);
   const [pdfPasswords, setPdfPasswords]       = useState<Record<string, string>>({});
   const [manualRequired, setManualRequired]   = useState<{ sender: string; subject: string }[]>([]);
 
   useEffect(() => {
     if (!userId) return;
-    fetch(`${API_BASE}/api/v1/gmail/status?user_id=${userId}`)
+    apiFetch(`${API_BASE}/api/v1/gmail/status`)
       .then(r => r.json())
       .then(d => setGmailConnected(d.connected))
       .catch(() => {});
@@ -79,10 +85,10 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
     setStep("gmail-syncing");
     setError("");
     try {
-      const res = await fetch(`${API_BASE}/api/v1/gmail/sync?user_id=${userId}`, { method: "POST" });
+      const res = await apiFetch(`${API_BASE}/api/v1/gmail/sync`, { method: "POST" });
       if (!res.ok) throw new Error("Error al sincronizar.");
       const data = await res.json();
-      setGmailResult({ processed: data.processed, skipped: data.skipped, encrypted: data.encrypted ?? 0 });
+      setGmailResult({ processed: data.processed, skipped: data.skipped, encrypted: data.encrypted ?? 0, manualRequired: data.manual_required?.length ?? 0 });
       setManualRequired(data.manual_required ?? []);
       if (data.needs_password?.length > 0) {
         setNeedsPassword(data.needs_password);
@@ -98,15 +104,14 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
   }, [userId, onSuccess]);
 
   const handleFile = useCallback(async (file: File) => {
-    if (file.type !== "application/pdf") { setError("Solo se aceptan archivos PDF."); return; }
+    if (file.type !== "application/pdf") { setError(t("upload.pdfOnly")); return; }
     setError("");
     setStep("uploading");
     const form = new FormData();
     form.append("file", file);
-    form.append("user_id", userId);
     try {
-      const res = await fetch(`${API}/parse`, { method: "POST", body: form });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.detail || "Error al procesar el PDF."); }
+      const res = await apiFetch(`${API}/parse`, { method: "POST", body: form });
+      if (!res.ok) { const d = await res.json(); throw new Error(d.detail || t("upload.pdfError")); }
       const data = await res.json();
       setPreview({
         bank_name:         data.bank_name        ?? "",
@@ -146,9 +151,8 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
     setStep("saving");
     setError("");
     try {
-      const res = await fetch(`${API}/save`, {
+      const res = await apiFetch(`${API}/save`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           user_id:          userId,
           user_email:       userEmail,
@@ -190,15 +194,15 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
               </svg>
             </div>
             <div>
-              <h2 className="text-[#090957] font-black text-lg leading-none">Agregar resumen</h2>
+              <h2 className="text-[#090957] font-black text-lg leading-none">{t("upload.title")}</h2>
               <p className="text-slate-400 text-xs mt-0.5">
-                {step === "idle"          && "Subí un PDF o sincronizá tu Gmail."}
-                {step === "uploading"     && "Se está procesando el resumen..."}
+                {step === "idle"          && t("upload.subtitleIdle")}
+                {step === "uploading"     && t("upload.subtitleUploading")}
                 {step === "preview"       && "Revisá los datos y confirmá."}
                 {step === "saving"        && "Guardando tarjeta..."}
                 {step === "gmail-syncing"    && "Escaneando tu bandeja de entrada..."}
-                {step === "gmail-passwords" && "PDFs protegidos con contraseña."}
-                {step === "gmail-done"      && "Sincronización completada."}
+                {step === "gmail-passwords" && t("upload.subtitleGmailPasswords")}
+                {step === "gmail-done"      && t("upload.subtitleGmailDone")}
               </p>
             </div>
           </div>
@@ -223,40 +227,56 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
 
               {/* Gmail sync option */}
               <button
-                onClick={handleGmailSync}
-                disabled={!gmailConnected}
+                onClick={() => {
+                  if (isFree) { showUpgrade("plans.proF2"); return; }
+                  if (gmailConnected) handleGmailSync();
+                }}
                 className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl border-2 transition-all text-left
-                  ${gmailConnected
-                    ? "border-[#090957]/20 bg-[#090957]/3 hover:bg-[#090957]/6 hover:border-[#090957]/40"
-                    : "border-slate-100 bg-slate-50 opacity-50 cursor-not-allowed"}`}
+                  ${isFree
+                    ? "border-slate-100 bg-slate-50 hover:bg-slate-100/80 hover:border-slate-200"
+                    : gmailConnected
+                      ? "border-[#090957]/20 bg-[#090957]/3 hover:bg-[#090957]/6 hover:border-[#090957]/40"
+                      : "border-slate-100 bg-slate-50 opacity-50 cursor-not-allowed"}`}
               >
-                <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center flex-shrink-0 shadow-sm border border-slate-100">
+                <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center flex-shrink-0 shadow-sm border border-slate-100 relative">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke={gmailConnected ? "#090957" : "#94a3b8"} strokeWidth="1.5" strokeLinejoin="round"/>
-                    <polyline points="22,6 12,13 2,6" stroke={gmailConnected ? "#090957" : "#94a3b8"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke={!isFree && gmailConnected ? "#090957" : "#94a3b8"} strokeWidth="1.5" strokeLinejoin="round"/>
+                    <polyline points="22,6 12,13 2,6" stroke={!isFree && gmailConnected ? "#090957" : "#94a3b8"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
+                  {isFree && (
+                    <div className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 flex items-center justify-center">
+                      <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                      </svg>
+                    </div>
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className={`font-black text-sm ${gmailConnected ? "text-[#090957]" : "text-slate-400"}`}>
-                    Sincronizar con Gmail
-                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <p className={`font-black text-sm ${!isFree && gmailConnected ? "text-[#090957]" : "text-slate-500"}`}>
+                      {t("upload.syncGmail")}
+                    </p>
+                    {isFree && (
+                      <span className="text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600">Pro</span>
+                    )}
+                  </div>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    {gmailConnected
-                      ? "Buscá resúmenes bancarios en tu bandeja automáticamente"
-                      : "Conectá tu Gmail desde el perfil para usar esta función"}
+                    {isFree
+                      ? t("paywall.proOnly")
+                      : gmailConnected
+                        ? "Buscá resúmenes bancarios en tu bandeja automáticamente"
+                        : "Conectá tu Gmail desde el perfil para usar esta función"}
                   </p>
                 </div>
-                {gmailConnected && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="2.5" strokeLinecap="round" className="flex-shrink-0">
-                    <path d="m9 18 6-6-6-6"/>
-                  </svg>
-                )}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={isFree ? "#f59e0b" : "#090957"} strokeWidth="2.5" strokeLinecap="round" className="flex-shrink-0">
+                  <path d="m9 18 6-6-6-6"/>
+                </svg>
               </button>
 
               {/* Divider */}
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-px bg-slate-100" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-300">o subí un PDF</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-slate-300">{t("upload.orUploadPdf")}</span>
                 <div className="flex-1 h-px bg-slate-100" />
               </div>
 
@@ -278,7 +298,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                   </svg>
                 </div>
                 <div className="text-center">
-                  <p className="text-slate-700 font-bold text-sm">Arrastrá tu PDF aquí</p>
+                  <p className="text-slate-700 font-bold text-sm">{t("upload.dropPdf")}</p>
                   <p className="text-slate-400 text-xs mt-0.5">o hacé click para seleccionar · máx. 5 MB</p>
                 </div>
               </div>
@@ -303,8 +323,8 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 </div>
               </div>
               <div className="text-center">
-                <p className="text-[#090957] font-black text-base">Procesando resumen...</p>
-                <p className="text-slate-400 text-xs mt-1">Extrayendo datos del resumen</p>
+                <p className="text-[#090957] font-black text-base">{t("upload.processing")}</p>
+                <p className="text-slate-400 text-xs mt-1">{t("upload.extracting")}</p>
               </div>
             </div>
           )}
@@ -369,7 +389,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                   onClick={() => { setStep("idle"); setPreview(null); setError(""); }}
                   className="flex-1 border-2 border-slate-200 hover:bg-slate-50 text-slate-600 font-bold py-3 rounded-2xl transition-all text-sm"
                 >
-                  Cancelar
+                  {t("upload.cancel")}
                 </button>
                 <button
                   onClick={handleConfirm}
@@ -447,16 +467,16 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                   onClick={async () => {
                     setStep("gmail-syncing");
                     try {
-                      const res = await fetch(`${API_BASE}/api/v1/gmail/sync-with-passwords`, {
+                      const res = await apiFetch(`${API_BASE}/api/v1/gmail/sync-with-passwords`, {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ user_id: userId, passwords: pdfPasswords }),
+                        body: JSON.stringify({ passwords: pdfPasswords }),
                       });
                       const data = await res.json();
                       setGmailResult(prev => ({
-                        processed: (prev?.processed ?? 0) + (data.processed ?? 0),
-                        skipped:   (prev?.skipped   ?? 0) + (data.skipped   ?? 0),
-                        encrypted: data.encrypted ?? 0,
+                        processed:      (prev?.processed      ?? 0) + (data.processed ?? 0),
+                        skipped:        (prev?.skipped        ?? 0) + (data.skipped   ?? 0),
+                        encrypted:      data.encrypted ?? 0,
+                        manualRequired: (prev?.manualRequired ?? 0) + (data.manual_required?.length ?? 0),
                       }));
                       if (data.processed > 0) onSuccess();
                       setManualRequired(prev => [...prev, ...(data.manual_required ?? [])]);
@@ -495,8 +515,8 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
               <div className="text-center space-y-1">
                 <p className="font-black text-slate-800 text-base">
                   {gmailResult.processed > 0
-                    ? `${gmailResult.processed} resumen${gmailResult.processed > 1 ? "es" : ""} importado${gmailResult.processed > 1 ? "s" : ""}`
-                    : "No se encontraron resúmenes nuevos"}
+                    ? (gmailResult.processed === 1 ? t("upload.syncImportedOne") : t("upload.syncImportedMany", { n: gmailResult.processed }))
+                    : t("upload.syncNoNew")}
                 </p>
                 <p className="text-slate-400 text-xs">
                   {gmailResult.processed > 0
@@ -506,6 +526,12 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 {gmailResult.encrypted > 0 && (
                   <p className="text-amber-500 text-xs font-bold bg-amber-50 rounded-xl px-3 py-2">
                     {gmailResult.encrypted} PDF{gmailResult.encrypted > 1 ? "s tienen" : " tiene"} contraseña. Subílos manualmente desde el PDF que te enviaron por email.
+                  </p>
+                )}
+
+                {gmailResult.manualRequired > 0 && manualRequired.length === 0 && (
+                  <p className="text-amber-600 text-xs font-bold bg-amber-50 rounded-xl px-3 py-2">
+                    {gmailResult.manualRequired} email{gmailResult.manualRequired > 1 ? "s requieren" : " requiere"} descarga manual — revisá la pestaña <strong>Pendientes</strong> en Notificaciones.
                   </p>
                 )}
 
@@ -535,7 +561,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 onClick={onClose}
                 className="w-full bg-[#090957] text-white font-black py-3 rounded-2xl text-sm hover:bg-[#0c0c7a] transition-all"
               >
-                Listo
+                {t("upload.done")}
               </button>
             </div>
           )}

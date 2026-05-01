@@ -1,36 +1,114 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# front-kard
 
-## Getting Started
+Frontend de Kard construido con Next.js 16, React 19 y Tailwind CSS 4.
 
-First, run the development server:
+---
+
+## Requisitos previos
+
+- Node.js 18 o superior
+- npm 9 o superior
+
+Verificá que los tenés instalados:
+
+```bash
+node --version
+npm --version
+```
+
+---
+
+## 1. Clonar el repositorio
+
+```bash
+git clone <url-del-repo>
+cd front-kard
+```
+
+---
+
+## 2. Instalar dependencias
+
+```bash
+npm install
+```
+
+---
+
+## 3. Configurar variables de entorno
+
+Creá un archivo `.env.local` en la raíz del proyecto:
+
+```bash
+cp .env.example .env.local
+```
+
+Completá los valores en `.env.local`:
+
+```env
+# Google OAuth (mismas credenciales que el back)
+GOOGLE_CLIENT_ID=...apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-...
+
+# NextAuth
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=una_clave_secreta_larga_y_aleatoria
+
+# URL del backend
+NEXT_PUBLIC_API_URL=http://localhost:8000
+```
+
+> **Importante:** El frontend requiere que el backend esté corriendo en el puerto 8000. Levantá primero el `back-kard`.
+
+---
+
+## 4. Levantar el servidor de desarrollo
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+La aplicación queda disponible en [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Comandos disponibles
 
-## Learn More
+| Comando | Descripción |
+|---|---|
+| `npm run dev` | Servidor de desarrollo con hot-reload |
+| `npm run build` | Compilar para producción |
+| `npm run start` | Servidor de producción (requiere build previo) |
+| `npm run lint` | Verificar errores de lint |
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Orden para levantar el proyecto completo
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Levantar el **backend** primero (ver README de `back-kard`)
+2. Levantar el **frontend**:
 
-## Deploy on Vercel
+```bash
+cd front-kard
+npm install
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Estructura del proyecto
+
+```
+front-kard/
+├── app/             # Rutas y páginas (App Router de Next.js)
+├── components/      # Componentes reutilizables
+├── context/         # Contextos de React
+├── hooks/           # Custom hooks
+├── locales/         # Traducciones i18n
+├── types/           # Tipos TypeScript
+├── utils/           # Funciones utilitarias
+├── public/          # Archivos estáticos
+├── .env.local       # Variables de entorno (no commitear)
+├── next.config.ts   # Configuración de Next.js
+└── package.json     # Dependencias y scripts
+```

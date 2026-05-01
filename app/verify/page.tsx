@@ -14,7 +14,7 @@ export default function VerifyPage() {
 
   useEffect(() => {
     if (!token) { setStatus("error"); setMessage("Token no encontrado."); return; }
-    fetch(`http://localhost:8000/api/v1/auth/verify/${token}`)
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/verify/${token}`)
       .then(async res => {
         const data = await res.json();
         if (res.ok) { setStatus("success"); }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { apiFetch } from "@/utils/apiFetch";
 
 export default function GmailCallbackPage() {
   const { data: session, status } = useSession();
@@ -34,9 +35,8 @@ export default function GmailCallbackPage() {
 
     called.current = true;
 
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/callback`, {
+    apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/callback`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code, user_id: userId }),
     })
       .then(r => {

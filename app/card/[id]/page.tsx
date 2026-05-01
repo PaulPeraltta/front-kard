@@ -1,15 +1,23 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useConfirm } from "@/context/ConfirmContext";
 import { getBankTheme } from "@/utils/bankColors";
 import { getPaymentLink } from "@/utils/bankLinks";
+import { getUrgencyBadge } from "@/utils/urgency";
 import AppHeader from "@/components/AppHeader";
 import BankLogo from "@/components/BankLogo";
 import FranchiseLogo from "@/components/FranchiseLogo";
 import type { Statement } from "@/components/StatementCard";
+import { useT } from "@/context/LanguageContext";
+import { usePlan } from "@/context/PlanContext";
+import { useProUpgrade } from "@/context/ProUpgradeContext";
+import { fmtDate as fmtDateUtil, fmtDateShort } from "@/utils/formatDate";
+import { apiFetch } from "@/utils/apiFetch";
+
+const API = process.env.NEXT_PUBLIC_API_URL;
 
 interface Consumption {
   id: string;
@@ -69,10 +77,9 @@ const fmt = (amount: string | number, currency: string) => {
   }).format(n);
 };
 
-const fmtDate = (d: string) =>
-  new Date(d + "T00:00:00").toLocaleDateString("es-AR", {
-    day: "numeric", month: "long", year: "numeric",
-  });
+const fmtDate = (d: string) => fmtDateUtil(d);
+
+const FREE_CONSUMPTION_LIMIT = 3;
 
 const PURCHASE_CATEGORIES = new Set([
   "Supermercado","Restaurante","Combustible","Farmacia","Indumentaria",
@@ -91,89 +98,254 @@ function resolveCategory(c: Consumption): string {
 const toNum = (v: string | number) => typeof v === "string" ? parseFloat(v) : Number(v);
 const sumAmounts = (items: Consumption[]) => items.reduce((s, c) => s + toNum(c.amount), 0);
 
+function cleanDesc(description: string, installment: string | null): string {
+  if (!installment) return description;
+  // Strip trailing "X/Y" or "cuota X/Y" patterns that duplicate the installment column
+  return description.replace(/\s+(?:cuotas?\s*)?\d+\/\d+\s*$/i, "").trim();
+}
+
 function ConsumptionRow({ c, showInstallmentCol }: { c: Consumption; showInstallmentCol?: boolean }) {
-  const txDate = new Date(c.date + "T00:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+  const txDate = fmtDateShort(c.date);
+  const isCredit = toNum(c.amount) < 0;
   return (
-    <li className="flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50/70 transition-colors">
-      <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center flex-shrink-0">
-        <CategoryIcon category={c.category} />
+    <li className={`flex items-center gap-2 px-4 py-3 transition-colors ${isCredit ? "bg-emerald-50/40 hover:bg-emerald-50/70" : "hover:bg-slate-50/70"}`}>
+
+      {/* Icon — hidden on mobile to save space */}
+      <div className={`hidden sm:flex w-8 h-8 rounded-xl items-center justify-center flex-shrink-0 ${isCredit ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-500"}`}>
+        {isCredit ? (
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        ) : (
+          <CategoryIcon category={c.category} />
+        )}
       </div>
+
+      {/* Description — takes remaining space */}
       <div className="flex-1 min-w-0">
-        <p className="text-slate-800 font-bold text-sm truncate">{c.description}</p>
-        <p className="text-slate-400 text-xs mt-0.5">{c.category ?? "Otros"} · {txDate}</p>
+        <div className="flex items-center gap-1.5">
+          <p className={`font-bold text-xs sm:text-sm truncate leading-tight ${isCredit ? "text-emerald-800" : "text-slate-800"}`}>
+            {cleanDesc(c.description, c.installment)}
+          </p>
+          {isCredit && (
+            <span className="flex-shrink-0 text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-600">
+              Crédito
+            </span>
+          )}
+        </div>
+        <p className="text-slate-400 text-[10px] truncate">{txDate}</p>
       </div>
+
+      {/* Installment — fixed narrow column */}
       {showInstallmentCol && (
-        <div className="w-16 flex-shrink-0 flex flex-col items-center">
+        <div className="w-12 flex-shrink-0 text-center">
           {c.installment ? (
-            <>
-              <span className="text-xs font-black text-[#090957]">{c.installment}</span>
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">cuota</span>
-            </>
+            <span className="text-xs font-black text-[#090957] bg-[#090957]/8 px-1.5 py-0.5 rounded-lg">
+              {c.installment}
+            </span>
           ) : (
             <span className="text-xs text-slate-200">—</span>
           )}
         </div>
       )}
-      <p className="min-w-60 font-black text-slate-800 text-sm flex-shrink-0 text-end">{fmt(c.amount, c.currency)}</p>
+
+      {/* Amount — fixed width, right-aligned */}
+      <div className="w-24 flex-shrink-0 text-right">
+        <p className={`font-black text-xs sm:text-sm leading-tight ${isCredit ? "text-emerald-600" : "text-slate-800"}`}>
+          {fmt(c.amount, c.currency)}
+        </p>
+        <p className="text-slate-400 text-[10px]">{c.currency}</p>
+      </div>
+
     </li>
   );
 }
 
+function ConsumptionPaywallCTA({ hiddenCount }: { hiddenCount: number }) {
+  const t = useT();
+  const showUpgrade = useProUpgrade();
+
+  return (
+    <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100">
+      <div className="flex flex-col gap-0.5">
+        <div className="flex items-center gap-1.5">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="2.5" strokeLinecap="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span className="text-[9px] font-black uppercase tracking-widest text-[#090957]/50">{t("paywall.proOnly")}</span>
+        </div>
+        <span className="text-xs font-bold text-slate-400">{t("paywall.moreHidden", { n: hiddenCount })}</span>
+      </div>
+      <button
+        onClick={() => showUpgrade("plans.proF1")}
+        className="px-4 py-1.5 bg-[#090957] text-white text-xs font-black rounded-xl hover:bg-[#0c0c7a] transition-colors"
+      >
+        {t("paywall.upgradeCta")} →
+      </button>
+    </div>
+  );
+}
+
 function ConsumptionBox({
-  label, items, currency, defaultCount = 3, accentColor,
+  label, items, currency, defaultCount = 3, accentColor, freeLimit,
 }: {
   label: string; items: Consumption[]; currency?: string;
-  defaultCount?: number; accentColor?: string;
+  defaultCount?: number; accentColor?: string; freeLimit?: number;
 }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? items : items.slice(0, defaultCount);
-  const hidden = items.length - defaultCount;
+  const moreRef   = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+
+  const isPaywalled = freeLimit !== undefined && items.length > freeLimit;
+  const visible = isPaywalled
+    ? items.slice(0, freeLimit)
+    : (expanded ? items : items.slice(0, defaultCount));
+  const hidden = !isPaywalled ? items.length - defaultCount : 0;
   const total = currency ? sumAmounts(items) : null;
   const hasInstallments = items.some(c => c.installment);
+
+  const toggle = () => {
+    setExpanded(v => {
+      const next = !v;
+      if (next) {
+        setTimeout(() => {
+          moreRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }, 50);
+      } else {
+        setTimeout(() => {
+          headerRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }, 50);
+      }
+      return next;
+    });
+  };
 
   return (
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
       {/* Header */}
-      <div className={`flex items-center justify-between px-5 pt-5 pb-3 ${accentColor ?? ""}`}>
+      <div ref={headerRef} className={`flex items-center justify-between px-4 pt-4 pb-3 ${accentColor ?? ""}`}>
         <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">{label}</p>
         {total !== null && currency && (
-          <div className="flex items-baseline gap-1.5">
+          <div className="flex items-baseline gap-1">
             <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Total</span>
-            <p className="text-xl font-black text-slate-800">{fmt(total, currency)}</p>
+            <p className="text-base sm:text-xl font-black text-slate-800">{fmt(total, currency)}</p>
           </div>
         )}
       </div>
 
-      {/* Rows */}
-      <ul className="divide-y divide-slate-50">
-        {visible.map(c => <ConsumptionRow key={c.id} c={c} showInstallmentCol={hasInstallments} />)}
-      </ul>
+      {/* Column headers */}
+      <div className="flex items-center gap-2 px-4 pb-1.5 border-b border-slate-100">
+        <div className="hidden sm:block w-8 flex-shrink-0" />
+        <p className="flex-1 text-[9px] font-black uppercase tracking-widest text-slate-300">{t("card.colDescription")}</p>
+        {hasInstallments && <p className="w-12 flex-shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-300 text-center">{t("card.colInstallment")}</p>}
+        <p className="w-24 flex-shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-300 text-right">{t("card.colTotal")}</p>
+      </div>
 
-      {/* Ver más / Ver menos */}
-      {items.length > defaultCount && (
+      {/* Rows */}
+      <div className={isPaywalled ? "relative" : undefined}>
+        <ul className="divide-y divide-slate-50">
+          {visible.map(c => <ConsumptionRow key={c.id} c={c} showInstallmentCol={hasInstallments} />)}
+        </ul>
+        {isPaywalled && (
+          <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-b from-transparent to-white pointer-events-none" />
+        )}
+      </div>
+
+      {/* Paywall CTA */}
+      {isPaywalled && <ConsumptionPaywallCTA hiddenCount={items.length - (freeLimit ?? 0)} />}
+
+      {/* Ver más / Ver menos — only when not paywalled */}
+      {!isPaywalled && items.length > defaultCount && (
         <button
-          onClick={() => setExpanded(v => !v)}
-          className="w-full flex items-center justify-center gap-1.5 py-3.5 text-xs font-bold text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors border-t border-slate-100"
+          onClick={toggle}
+          className="w-full flex items-center justify-center gap-1.5 py-3.5 text-xs font-bold text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors duration-150 border-t border-slate-100"
         >
           {expanded ? (
             <>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="m18 15-6-6-6 6"/></svg>
-              Ver menos
+              {t("card.viewLess")}
             </>
           ) : (
             <>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="m6 9 6 6 6-6"/></svg>
-              Ver {hidden} más
+              {t("card.viewMore", { n: hidden })}
             </>
           )}
         </button>
       )}
+
+      {/* Scroll anchor — placed after the list so scrollIntoView reveals new items */}
+      {expanded && <div ref={moreRef} />}
     </div>
   );
 }
 
 function ImpuestoPaisBox({ items }: { items: Consumption[] }) {
+  const t = useT();
+  const { isPro } = usePlan();
+  const showUpgrade = useProUpgrade();
   const total = sumAmounts(items);
+
+  const GlobeIcon = () => (
+    <div className="w-10 h-10 rounded-2xl bg-[#5ce1e6]/10 flex items-center justify-center flex-shrink-0">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5ce1e6" strokeWidth="2" strokeLinecap="round">
+        <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+      </svg>
+    </div>
+  );
+
+  if (!isPro) {
+    const blurLevels = [3, 6, 9];
+    return (
+      <div className="bg-[#090957] rounded-3xl overflow-hidden shadow-lg shadow-[#090957]/15">
+        {/* Teaser header */}
+        <div className="px-5 pt-5 pb-4 flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <p className="text-[9px] font-black uppercase tracking-widest text-white/50">Impuesto PAIS</p>
+              <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#5ce1e6]/20 text-[#5ce1e6]">
+                Recuperable
+              </span>
+            </div>
+            <p className="text-white font-black text-base leading-snug mt-1">{t("paywall.impuestoPaisTeaser")}</p>
+          </div>
+          <GlobeIcon />
+        </div>
+
+        {/* Blurred rows preview */}
+        <div className="bg-white/5 border-t border-white/10 relative overflow-hidden">
+          {items.slice(0, 3).map((c, i) => {
+            const txDate = fmtDateShort(c.date);
+            return (
+              <div key={c.id} className="flex items-center gap-4 px-5 py-3 pointer-events-none select-none" style={{ filter: `blur(${blurLevels[i] ?? 9}px)` }}>
+                <div className="flex-1 min-w-0">
+                  <p className="text-white/80 font-bold text-sm truncate">{c.description}</p>
+                  <p className="text-white/35 text-xs mt-0.5">{txDate}</p>
+                </div>
+                <p className="text-[#5ce1e6] font-black text-sm flex-shrink-0">{fmt(c.amount, c.currency)}</p>
+              </div>
+            );
+          })}
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#090957]/40 to-[#090957]/95 pointer-events-none" />
+        </div>
+
+        {/* CTA */}
+        <div className="flex flex-col items-center gap-2 px-5 pt-3 pb-5">
+          <p className="text-white/50 text-xs text-center">{t("paywall.unlockExact")}</p>
+          <button
+            onClick={() => showUpgrade("plans.proF1")}
+            className="px-5 py-2 bg-[#5ce1e6] text-[#090957] text-xs font-black rounded-xl hover:bg-[#4dd4d9] transition-colors"
+          >
+            {t("paywall.upgradeCta")} →
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-[#090957] rounded-3xl overflow-hidden shadow-lg shadow-[#090957]/15">
       {/* Header */}
@@ -188,18 +360,13 @@ function ImpuestoPaisBox({ items }: { items: Consumption[] }) {
           <p className="text-white font-black text-xl leading-tight">{fmt(total, "ARS")}</p>
           <p className="text-white/40 text-[10px] mt-1">También aparece como DB.RG 5617 30%</p>
         </div>
-        <div className="w-10 h-10 rounded-2xl bg-[#5ce1e6]/10 flex items-center justify-center flex-shrink-0">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5ce1e6" strokeWidth="2" strokeLinecap="round">
-            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-          </svg>
-        </div>
+        <GlobeIcon />
       </div>
 
       {/* Rows */}
       <div className="bg-white/5 border-t border-white/10">
         {items.map(c => {
-          const txDate = new Date(c.date + "T00:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+          const txDate = fmtDateShort(c.date);
           return (
             <div key={c.id} className="flex items-center gap-4 px-5 py-3">
               <div className="flex-1 min-w-0">
@@ -216,19 +383,26 @@ function ImpuestoPaisBox({ items }: { items: Consumption[] }) {
 }
 
 function ChargesBox({ items }: { items: Consumption[] }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const total = sumAmounts(items);
+  const hasCredits = items.some(c => toNum(c.amount) < 0);
   return (
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
       <button
         onClick={() => setExpanded(v => !v)}
         className="w-full flex items-center justify-between px-5 py-4 hover:bg-slate-50/60 transition-colors"
       >
-        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Impuestos y comisiones</p>
+        <div>
+          <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">{t("card.charges")}</p>
+          {hasCredits && (
+            <p className="text-[9px] text-emerald-600 font-bold mt-0.5">Incluye deducciones</p>
+          )}
+        </div>
         <div className="flex items-center gap-3">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Total</span>
-            <p className="text-xl font-black text-slate-700">{fmt(total, "ARS")}</p>
+            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Neto</span>
+            <p className={`text-xl font-black ${total <= 0 ? "text-emerald-600" : "text-slate-700"}`}>{fmt(total, "ARS")}</p>
           </div>
           <svg
             width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -283,14 +457,15 @@ function sortConsumptions(items: Consumption[], key: SortKey): Consumption[] {
 }
 
 function SortBar({ value, onChange }: { value: SortKey; onChange: (k: SortKey) => void }) {
-  const opts: { key: SortKey; label: string }[] = [
-    { key: "fecha",  label: "Fecha" },
-    { key: "cuotas", label: "Cuotas" },
-    { key: "monto",  label: "Monto" },
+  const t = useT();
+  const opts: { key: SortKey; labelKey: string }[] = [
+    { key: "fecha",  labelKey: "card.sortDate" },
+    { key: "cuotas", labelKey: "card.sortInstallments" },
+    { key: "monto",  labelKey: "card.sortAmount" },
   ];
   return (
     <div className="flex items-center gap-1.5">
-      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mr-1">Ordenar</span>
+      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mr-1">{t("card.sortLabel")}</span>
       {opts.map(o => (
         <button
           key={o.key}
@@ -301,7 +476,7 @@ function SortBar({ value, onChange }: { value: SortKey; onChange: (k: SortKey) =
               : "bg-white border border-slate-200 text-slate-500 hover:border-[#090957]/30 hover:text-[#090957]"
           }`}
         >
-          {o.label}
+          {t(o.labelKey)}
         </button>
       ))}
     </div>
@@ -309,9 +484,12 @@ function SortBar({ value, onChange }: { value: SortKey; onChange: (k: SortKey) =
 }
 
 function ConsumptionsList({ consumptions }: { consumptions: Consumption[] }) {
+  const t = useT();
+  const { isPro } = usePlan();
   const [sortKey, setSortKey] = useState<SortKey>("fecha");
 
   const sorted = sortConsumptions(consumptions, sortKey);
+  const freeLimit = isPro ? undefined : FREE_CONSUMPTION_LIMIT;
 
   const purchasesARS = sorted.filter(c => c.currency === "ARS" && resolveCategory(c) === "compra");
   const purchasesUSD = sorted.filter(c => c.currency === "USD" && resolveCategory(c) === "compra");
@@ -322,10 +500,10 @@ function ConsumptionsList({ consumptions }: { consumptions: Consumption[] }) {
     <div className="space-y-4">
       <SortBar value={sortKey} onChange={setSortKey} />
       {purchasesARS.length > 0 && (
-        <ConsumptionBox label="Consumos en pesos" items={purchasesARS} currency="ARS" defaultCount={5} />
+        <ConsumptionBox label={t("card.consumptionsARS")} items={purchasesARS} currency="ARS" defaultCount={5} freeLimit={freeLimit} />
       )}
       {purchasesUSD.length > 0 && (
-        <ConsumptionBox label="Consumos en dólares" items={purchasesUSD} currency="USD" defaultCount={5} />
+        <ConsumptionBox label={t("card.consumptionsUSD")} items={purchasesUSD} currency="USD" defaultCount={5} freeLimit={freeLimit} />
       )}
       {impuestoPais.length > 0 && (
         <ImpuestoPaisBox items={impuestoPais} />
@@ -444,30 +622,35 @@ function InfoRow({ label, value, large }: { label: string; value: string; large?
   );
 }
 
+
 export default function CardDetailPage() {
   const { data: session } = useSession();
-  const params  = useParams();
-  const router  = useRouter();
-  const confirm = useConfirm();
-  const id      = params.id as string;
+  const params       = useParams();
+  const router       = useRouter();
+  const confirm      = useConfirm();
+  const t            = useT();
+  const { isPro }    = usePlan();
+  const showUpgrade  = useProUpgrade();
+  const id           = params.id as string;
 
   const [allStatements, setAllStatements]   = useState<Statement[]>([]);
   const [consumptions, setConsumptions]     = useState<Consumption[]>([]);
   const [loading, setLoading]               = useState(true);
   const [loadingConsumptions, setLoadingConsumptions] = useState(true);
   const [showCalcModal, setShowCalcModal]   = useState(false);
+  const [markingPaid, setMarkingPaid]       = useState(false);
 
   useEffect(() => {
     if (!session?.user?.id) return;
-    fetch(`http://localhost:8000/api/v1/statements/user/${session.user.id}`)
+    apiFetch(`${API}/api/v1/statements/user/${session.user.id}`)
       .then(r => r.json())
-      .then(data => { setAllStatements(data); setLoading(false); })
+      .then(data => { setAllStatements(Array.isArray(data) ? data : []); setLoading(false); })
       .catch(() => setLoading(false));
   }, [session]);
 
   useEffect(() => {
     if (!id) return;
-    fetch(`http://localhost:8000/api/v1/statements/${id}/consumptions`)
+    apiFetch(`${API}/api/v1/statements/${id}/consumptions`)
       .then(r => r.json())
       .then(data => { setConsumptions(Array.isArray(data) ? data : []); })
       .catch(() => {})
@@ -486,7 +669,7 @@ export default function CardDetailPage() {
 
   if (!session) return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50">
-      <p className="text-slate-400">Iniciá sesión para ver el detalle.</p>
+      <p className="text-slate-400">{t("card.loginRequired")}</p>
     </div>
   );
 
@@ -503,8 +686,8 @@ export default function CardDetailPage() {
     <div className="min-h-screen bg-slate-50">
       <AppHeader />
       <div className="flex flex-col items-center justify-center py-40 text-center px-6">
-        <p className="text-slate-400 font-bold mb-4">Tarjeta no encontrada.</p>
-        <button onClick={() => router.back()} className="text-[#090957] font-black hover:underline text-sm">← Volver</button>
+        <p className="text-slate-400 font-bold mb-4">{t("card.notFound")}</p>
+        <button onClick={() => router.back()} className="text-[#090957] font-black hover:underline text-sm">← {t("card.back")}</button>
       </div>
     </div>
   );
@@ -513,26 +696,108 @@ export default function CardDetailPage() {
   const theme     = getBankTheme(base.bank_name);
   const conMinimo = cardGroup.find(t => t.minimum_payment && parseFloat(t.minimum_payment) > 0) ?? base;
 
+  const handleMarkPaid = async (newStatus: "FULLY_PAID" | "MINIMUM_PAID" | "PENDING") => {
+    setMarkingPaid(true);
+    try {
+      const res = await apiFetch(
+        `${API}/api/v1/statements/${base.id}/mark-paid`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status: newStatus }),
+        }
+      );
+      if (!res.ok) throw new Error();
+      const updated: Statement[] = await res.json();
+      setAllStatements(prev =>
+        prev.map(s => {
+          const u = updated.find(u => u.id === s.id);
+          return u ? { ...s, ...u } : s;
+        })
+      );
+    } catch {}
+    setMarkingPaid(false);
+  };
+
+  // Savings chip: ARS statements paid on time with a TNA
+  const savedInterest = cardGroup.reduce((total, s) => {
+    if (
+      s.payment_status === "FULLY_PAID" &&
+      s.paid_at &&
+      s.interest_rate_tna &&
+      s.currency === "ARS"
+    ) {
+      const paidDate = s.paid_at.split("T")[0];
+      if (paidDate <= s.due_date) {
+        const amount = parseFloat(s.amount_due);
+        const tna = parseFloat(s.interest_rate_tna);
+        return total + amount * (tna / 100 / 365) * 30 * 1.21;
+      }
+    }
+    return total;
+  }, 0);
+
   return (
     <div className="min-h-screen bg-slate-50">
 
       <AppHeader />
 
-      <main className="max-w-6xl mx-auto px-6 md:px-12 py-8 space-y-8">
+      <main className="max-w-6xl mx-auto px-5 md:px-12 py-5 md:py-8 space-y-5 md:space-y-8">
 
         {/* Back */}
         <button
           onClick={() => router.back()}
-          className="flex items-center gap-1.5 text-slate-400 hover:text-slate-700 text-sm font-bold transition-colors"
+          className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-700 text-xs font-bold transition-colors"
         >
-          <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+          <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
             <path d="m15 18-6-6 6-6"/>
           </svg>
-          Volver
+          {t("card.back")}
         </button>
 
+        {/* ── Impuesto PAIS / USD banner ── */}
+        {(() => {
+          const hasUSD = consumptions.some(c => c.currency === "USD");
+          const impuestoPais = consumptions.filter(c => c.category === "Impuesto PAIS");
+          const totalPais = impuestoPais.reduce((s, c) => s + (typeof c.amount === "string" ? parseFloat(c.amount) : c.amount), 0);
+          if (!hasUSD || impuestoPais.length === 0) return null;
+          return (
+            <div className="relative rounded-2xl bg-[#090957] px-3 py-2.5 sm:px-6 sm:py-5 overflow-hidden shadow-xl shadow-[#090957]/20">
+              <div className="absolute inset-0 bg-gradient-to-br from-[#090957] to-[#1a1a8c] pointer-events-none" />
+              <div className="absolute -top-8 -right-8 w-36 h-36 rounded-full bg-[#5ce1e6]/10 blur-2xl pointer-events-none" />
+              <div className="relative flex items-center gap-3">
+                <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#5ce1e6]/15 flex items-center justify-center flex-shrink-0">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5ce1e6" strokeWidth="2.5" strokeLinecap="round">
+                    <circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>
+                  </svg>
+                </div>
+                <div className="flex-1 min-w-0">
+                  {isPro ? (
+                    <>
+                      <p className="text-white font-black text-xs sm:text-sm leading-tight truncate sm:whitespace-normal">{t("card.impuestoPaisTitle")}</p>
+                      <p className="hidden sm:block text-white/60 text-xs mt-1 leading-relaxed">
+                        {t("card.impuestoPaisBody", { amount: fmt(totalPais, "ARS") })}
+                      </p>
+                      <p className="sm:hidden text-[#5ce1e6] font-black text-xs mt-0.5">{fmt(totalPais, "ARS")} a descontar</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-white font-black text-xs sm:text-sm leading-tight">{t("paywall.impuestoPaisTeaser")}</p>
+                      <button
+                        onClick={() => showUpgrade("plans.proF1")}
+                        className="mt-1.5 text-[#5ce1e6] text-[10px] font-black hover:underline"
+                      >
+                        {t("paywall.unlockExact")} →
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* ── Top section: card + info ── */}
-        <div className="flex flex-col lg:flex-row gap-8 items-start">
+        <div className="flex flex-col lg:flex-row gap-5 md:gap-8 items-start">
 
           {/* Credit card visual */}
           <div className="w-full lg:w-[52%] flex-shrink-0">
@@ -545,25 +810,25 @@ export default function CardDetailPage() {
               <div className="absolute -top-12 -right-12 w-60 h-60 rounded-full bg-white/10 blur-3xl pointer-events-none" />
 
               {/* Row 1: Bank logo + Franchise */}
-              <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-8 pt-7">
-                <BankLogo bankName={base.bank_name} size={52} />
-                <FranchiseLogo franchise={base.card_franchise} className="h-8 w-auto" light />
+              <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-5 pt-5 sm:px-8 sm:pt-7">
+                <BankLogo bankName={base.bank_name} size={38} />
+                <FranchiseLogo franchise={base.card_franchise} className="h-6 w-auto sm:h-8" light />
               </div>
 
               {/* Row 2: Chip */}
-              <div className="absolute" style={{ top: "36%", left: "2rem" }}>
-                <img src="/chip.png" alt="chip" className="h-14 w-auto object-contain" />
+              <div className="absolute left-5 sm:left-8" style={{ top: "36%" }}>
+                <img src="/chip.png" alt="chip" className="h-10 w-auto sm:h-14 object-contain" />
               </div>
 
               {/* Row 3: Card number + alias */}
-              <div className="absolute bottom-0 left-0 right-0 px-8 pb-7">
-                <p className="font-mono text-white/85 tracking-[0.22em] text-lg font-semibold drop-shadow">
+              <div className="absolute bottom-0 left-0 right-0 px-5 pb-5 sm:px-8 sm:pb-7">
+                <p className="font-mono text-white/85 tracking-[0.1em] sm:tracking-[0.22em] text-sm sm:text-lg font-semibold drop-shadow">
                   {base.last_four_digits === "----"
                     ? "•••• •••• •••• ────"
                     : `•••• •••• •••• ${base.last_four_digits}`}
                 </p>
                 {base.payment_alias && (
-                  <p className="text-white/45 text-[11px] font-bold uppercase tracking-widest mt-1 truncate">
+                  <p className="text-white/45 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest mt-0.5 truncate">
                     {base.payment_alias}
                   </p>
                 )}
@@ -572,150 +837,196 @@ export default function CardDetailPage() {
           </div>
 
           {/* Info panel */}
-          <div className="flex-1 space-y-5">
+          <div className="w-full flex-1 space-y-4">
 
             {/* Bank + franchise */}
             <div className="flex items-center gap-3">
-              <BankLogo bankName={base.bank_name} size={40} />
+              <BankLogo bankName={base.bank_name} size={36} />
               <div>
-                <p className="text-slate-800 font-black text-xl leading-tight">{base.bank_name}</p>
-                <p className="text-slate-400 text-sm font-bold">{base.card_franchise}</p>
+                <p className="text-slate-800 font-black text-lg leading-tight">{base.bank_name}</p>
+                <p className="text-slate-400 text-xs font-bold">{base.card_franchise}</p>
               </div>
             </div>
 
             {/* Grid of details */}
-            <div className="grid grid-cols-2 gap-4">
-              {cardGroup.map(t => (
-                <div key={t.id} className="col-span-2">
+            <div className="grid grid-cols-2 gap-3">
+              {cardGroup.map(stmt => (
+                <div key={stmt.id} className="col-span-2">
                   <InfoRow
-                    label={`Total a pagar${cardGroup.length > 1 ? ` (${t.currency})` : ""}`}
-                    value={fmt(t.amount_due, t.currency)}
+                    label={`${t("card.totalDue")}${cardGroup.length > 1 ? ` (${stmt.currency})` : ""}`}
+                    value={fmt(stmt.amount_due, stmt.currency)}
                     large
                   />
                 </div>
               ))}
 
               <InfoRow
-                label="Pago mínimo"
+                label={t("card.minimumPayment")}
                 value={
                   conMinimo.minimum_payment && parseFloat(conMinimo.minimum_payment) > 0
                     ? fmt(conMinimo.minimum_payment, conMinimo.currency)
-                    : "—"
+                    : t("card.noMinimum")
                 }
               />
 
               {base.interest_rate_tna && parseFloat(base.interest_rate_tna) > 0 && (() => {
-                const arsStmt = cardGroup.find(t => t.currency === "ARS") ?? base;
+                const arsStmt = cardGroup.find(s => s.currency === "ARS") ?? base;
                 const { total } = calcInterest(parseFloat(base.interest_rate_tna), parseFloat(arsStmt.amount_due) || 0);
                 return (
                   <button
                     onClick={() => setShowCalcModal(true)}
                     className="text-left group"
                   >
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Si no pagás hoy</p>
+                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{t("card.ifNotPaid")}</p>
                     <p className="text-sm font-black text-red-500 leading-tight group-hover:text-red-600 transition-colors">
                       +{fmt(total, arsStmt.currency)}
                     </p>
-                    <p className="text-[9px] text-slate-400 mt-0.5 font-semibold group-hover:text-[#090957] transition-colors">Calcular →</p>
+                    <p className="text-[9px] text-slate-400 mt-0.5 font-semibold group-hover:text-[#090957] transition-colors">{t("card.calculate")}</p>
                   </button>
                 );
               })()}
 
-              <InfoRow label="Vencimiento" value={fmtDate(base.due_date)} />
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{t("card.dueDate")}</p>
+                <p className="font-black text-slate-800 text-sm leading-tight">{fmtDate(base.due_date)}</p>
+                {base.payment_status === "PENDING" && (() => {
+                  const b = getUrgencyBadge(base.due_date);
+                  return (
+                    <span className={`inline-block text-[9px] font-black px-2.5 py-1 rounded-full mt-1.5 ${b.cls}`}>
+                      {t(b.labelKey, b.vars)}
+                    </span>
+                  );
+                })()}
+              </div>
 
               {base.closing_date && (
-                <InfoRow label="Fecha de cierre" value={fmtDate(base.closing_date)} />
+                <InfoRow label={t("card.closingDate")} value={fmtDate(base.closing_date)} />
               )}
 
               <InfoRow
-                label="Últimos 4 dígitos"
-                value={base.last_four_digits === "----" ? "No disponible" : `•••• ${base.last_four_digits}`}
+                label={t("card.lastFour")}
+                value={base.last_four_digits === "----" ? t("card.lastFourNA") : `•••• ${base.last_four_digits}`}
               />
 
               {base.payment_alias && (
-                <InfoRow label="Alias de pago" value={base.payment_alias} />
+                <InfoRow label={t("card.paymentAlias")} value={base.payment_alias} />
               )}
             </div>
 
-            {/* Status badge */}
-            {{
-              PENDING:      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-black">● Pendiente de pago</span>,
-              MINIMUM_PAID: <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-xs font-black">⚠ Pago mínimo realizado</span>,
-              FULLY_PAID:   <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-green-50 border border-green-200 text-green-700 text-xs font-black">✓ Pagado en su totalidad</span>,
-            }[base.payment_status]}
+            {/* Payment status */}
+            {base.payment_status === "PENDING" ? (
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">
+                  {t("markPaid.question")}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleMarkPaid("FULLY_PAID")}
+                    disabled={markingPaid}
+                    className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white py-2.5 rounded-2xl font-black text-xs transition-all disabled:opacity-50 shadow-sm shadow-emerald-500/30"
+                  >
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    {markingPaid ? t("markPaid.marking") : t("markPaid.full")}
+                  </button>
+                  <button
+                    onClick={() => handleMarkPaid("MINIMUM_PAID")}
+                    disabled={markingPaid}
+                    className="flex-1 flex items-center justify-center gap-1.5 bg-amber-400 hover:bg-amber-500 active:scale-[0.98] text-white py-2.5 rounded-2xl font-black text-xs transition-all disabled:opacity-50 shadow-sm shadow-amber-400/30"
+                  >
+                    {t("markPaid.minimum")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                {/* Status badge + savings chip in one row */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {{
+                    MINIMUM_PAID: <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-xs font-black">⚠ {t("card.statusMinimum")}</span>,
+                    FULLY_PAID:   <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black">✓ {t("card.statusPaid")}</span>,
+                  }[base.payment_status as "MINIMUM_PAID" | "FULLY_PAID"]}
+
+                  {savedInterest > 0 && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-100 rounded-xl text-emerald-700 font-black text-xs">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round">
+                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                      </svg>
+                      {t("markPaid.savedChip", { amount: fmt(savedInterest, "ARS") })}
+                    </span>
+                  )}
+                </div>
+
+                {/* Actions row */}
+                <div className="flex items-center gap-2 mt-2">
+                  {base.payment_status === "MINIMUM_PAID" && (
+                    <button
+                      onClick={() => handleMarkPaid("FULLY_PAID")}
+                      disabled={markingPaid}
+                      className="flex-1 flex items-center justify-center gap-1.5 border border-emerald-200 text-emerald-600 hover:bg-emerald-50 active:scale-[0.98] py-2 rounded-2xl font-black text-xs transition-all disabled:opacity-50"
+                    >
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      {t("markPaid.markFull")}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => handleMarkPaid("PENDING")}
+                    disabled={markingPaid}
+                    className="flex-1 flex items-center justify-center gap-1.5 border border-slate-200 text-slate-500 hover:border-red-200 hover:text-red-500 hover:bg-red-50 active:scale-[0.98] py-2 rounded-2xl font-black text-xs transition-all disabled:opacity-50"
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                      <path d="M3 3v5h5"/>
+                    </svg>
+                    {t("markPaid.undo")}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* CTAs */}
-            <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => window.open(getPaymentLink(base.bank_name), "_blank", "noopener,noreferrer")}
-                className="w-full bg-[#090957] hover:bg-[#0c0c7a] text-white py-3.5 rounded-2xl font-black text-sm shadow-lg shadow-[#090957]/25 active:scale-[0.98] transition-all"
+                className="flex-1 bg-[#090957] hover:bg-[#0c0c7a] text-white py-3 rounded-2xl font-black text-sm shadow-lg shadow-[#090957]/25 active:scale-[0.98] transition-all"
               >
-                Ir a pagar en {base.bank_name} →
+                {t("card.payAt", { bank: base.bank_name })} →
               </button>
 
               <button
                 onClick={async () => {
                   const ok = await confirm({
-                    title: "Eliminar tarjeta",
-                    message: "Se eliminará este resumen de forma permanente. Esta acción no se puede deshacer.",
-                    confirmLabel: "Eliminar",
+                    title: t("card.deleteTitle"),
+                    message: t("card.deleteMessage"),
+                    confirmLabel: t("card.deleteConfirm"),
                   });
                   if (!ok) return;
                   await Promise.all(
                     cardGroup.map(t =>
-                      fetch(`http://localhost:8000/api/v1/statements/${t.id}`, { method: "DELETE" })
+                      apiFetch(`${API}/api/v1/statements/${t.id}`, { method: "DELETE" })
                     )
                   );
                   router.push("/");
                 }}
-                className="w-full border border-red-200 text-red-500 hover:bg-red-50 py-3 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2"
+                title={t("card.delete")}
+                className="w-11 h-11 flex items-center justify-center rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white transition-all shadow-md shadow-red-600/30 flex-shrink-0"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <polyline points="3 6 5 6 21 6"/>
                   <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
                   <path d="M10 11v6"/><path d="M14 11v6"/>
                   <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
                 </svg>
-                Eliminar tarjeta
               </button>
             </div>
           </div>
         </div>
 
-        {/* ── Impuesto PAIS / USD banner ── */}
-        {(() => {
-          const hasUSD = consumptions.some(c => c.currency === "USD");
-          const impuestoPais = consumptions.filter(c => c.category === "Impuesto PAIS");
-          const totalPais = impuestoPais.reduce((s, c) => s + (typeof c.amount === "string" ? parseFloat(c.amount) : c.amount), 0);
-          if (!hasUSD || impuestoPais.length === 0) return null;
-          return (
-            <div className="relative rounded-3xl bg-[#090957] px-6 py-5 overflow-hidden shadow-xl shadow-[#090957]/20">
-              <div className="absolute inset-0 bg-gradient-to-br from-[#090957] to-[#1a1a8c] pointer-events-none" />
-              <div className="absolute -top-8 -right-8 w-36 h-36 rounded-full bg-[#5ce1e6]/10 blur-2xl pointer-events-none" />
-              <div className="relative flex items-start gap-4">
-                <div className="w-10 h-10 rounded-2xl bg-[#5ce1e6]/15 flex items-center justify-center flex-shrink-0">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5ce1e6" strokeWidth="2.5" strokeLinecap="round">
-                    <circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-white font-black text-sm leading-tight">Podés descontar el Impuesto PAIS</p>
-                  <p className="text-white/60 text-xs mt-1 leading-relaxed">
-                    Esta tarjeta tiene consumos en USD. Si pagás el total en dólares, podés descontar{" "}
-                    <span className="text-[#5ce1e6] font-black">{fmt(totalPais, "ARS")}</span> de Impuesto PAIS del monto en pesos.
-                  </p>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
-
         {/* ── Consumos ── */}
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Consumos del período</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t("card.consumptions")}</p>
             {consumptions.length > 0 && (
-              <p className="text-[10px] font-black text-slate-400">{consumptions.length} movimientos</p>
+              <p className="text-[10px] font-black text-slate-400">{t("card.movements", { n: consumptions.length })}</p>
             )}
           </div>
 
@@ -734,9 +1045,9 @@ export default function CardDetailPage() {
                   <polyline points="10 9 9 9 8 9"/>
                 </svg>
               </div>
-              <p className="text-slate-400 font-bold text-sm">Sin consumos registrados</p>
+              <p className="text-slate-400 font-bold text-sm">{t("card.noConsumptions")}</p>
               <p className="text-slate-300 text-xs mt-1 max-w-xs">
-                Volvé a subir el PDF para que el sistema extraiga el detalle de transacciones.
+                {t("card.noConsumptionsBody")}
               </p>
             </div>
           ) : (

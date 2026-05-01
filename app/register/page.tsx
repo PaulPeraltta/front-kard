@@ -21,7 +21,7 @@ export default function RegisterPage() {
     if (password.length < 8)  { setError("La contraseña debe tener al menos 8 caracteres."); return; }
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:8000/api/v1/auth/register", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/auth/register`, {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ name, email, password }),
