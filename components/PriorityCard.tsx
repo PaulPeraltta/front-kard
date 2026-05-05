@@ -3,6 +3,7 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { getBankTheme } from "@/utils/bankColors";
 import { getPaymentLink } from "@/utils/bankLinks";
+import { openExternal } from "@/utils/openExternal";
 import { getUrgencyBadge } from "@/utils/urgency";
 import FranchiseLogo from "./FranchiseLogo";
 import BankLogo from "./BankLogo";
@@ -137,7 +138,7 @@ export default function PriorityCard({ tarjetas }: PriorityCardProps) {
             {t("statementCard.viewDetail")}
           </button>
           <button
-            onClick={() => window.open(getPaymentLink(base.bank_name), "_blank", "noopener,noreferrer")}
+            onClick={() => openExternal(getPaymentLink(base.bank_name))}
             className="flex-1 py-2.5 text-sm font-black text-white bg-[#090957] hover:bg-[#0c0c7a] rounded-2xl transition-all shadow-lg shadow-[#090957]/25 active:scale-[0.98]"
           >
             {t("statementCard.pay")} →

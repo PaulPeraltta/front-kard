@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getServerSession } from "next-auth";
 import { authOptions } from "./api/auth/[...nextauth]/route";
@@ -30,13 +30,6 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
     title: "Kard",
   },
-  viewport: {
-    width: "device-width",
-    initialScale: 1,
-    maximumScale: 1,
-    userScalable: false,
-    viewportFit: "cover",
-  },
   icons: {
     icon: [
       { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
@@ -44,6 +37,14 @@ export const metadata: Metadata = {
     ],
     apple: "/icons/apple-touch-icon.png",
   },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
   themeColor: "#090957",
 };
 
@@ -59,6 +60,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <ConfirmProvider>
                   {children}
                   <ConditionalFooter />
+                  {/* Bottom breathing room on mobile */}
+                  <div className="block sm:hidden h-[42px]" />
                 </ConfirmProvider>
               </ProUpgradeProvider>
             </PlanProvider>

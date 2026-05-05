@@ -11,10 +11,6 @@ const API = process.env.NEXT_PUBLIC_API_URL;
 
 type TotalsByCurrency = Record<string, number>;
 
-interface AppHeaderProps {
-  totals?: TotalsByCurrency;
-}
-
 const NAV_ITEMS = [
   {
     href: "/", labelKey: "nav.home",
@@ -53,15 +49,24 @@ const formatTotal = (amount: number, currency: string) =>
     minimumFractionDigits: 2, maximumFractionDigits: 2,
   }).format(amount);
 
-export default function AppHeader({ totals }: AppHeaderProps) {
+export default function AppHeader() {
   const { data: session } = useSession();
   const pathname = usePathname();
   const t = useT();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopProfileOpen, setDesktopProfileOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [totals, setTotals] = useState<TotalsByCurrency>({});
 
   const userId = (session?.user as { id?: string })?.id;
+
+  // Restore last-known totals instantly to avoid flash between page navigations
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem("kard_pending_totals");
+      if (saved) setTotals(JSON.parse(saved));
+    } catch {}
+  }, []);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -83,6 +88,24 @@ export default function AppHeader({ totals }: AppHeaderProps) {
     const id = setInterval(poll, 60_000);
     return () => clearInterval(id);
   }, [userId]);
+
+  // Fetch totals independently so every page shows the same header
+  useEffect(() => {
+    if (!userId) return;
+    apiFetch(`${API}/api/v1/statements/user/${userId}`)
+      .then(r => r.ok ? r.json() : [])
+      .then((data: any[]) => {
+        if (!Array.isArray(data)) return;
+        const pending = data.filter(s => s.payment_status !== "FULLY_PAID");
+        const acc: TotalsByCurrency = {};
+        for (const s of pending) {
+          acc[s.currency] = (acc[s.currency] ?? 0) + parseFloat(s.amount_due);
+        }
+        try { sessionStorage.setItem("kard_pending_totals", JSON.stringify(acc)); } catch {}
+        setTotals(acc);
+      })
+      .catch(() => {});
+  }, [userId, pathname]);
 
   const totalEntries = totals ? Object.entries(totals) : [];
   const initials = (session?.user?.name ?? session?.user?.email ?? "U").charAt(0).toUpperCase();
@@ -191,6 +214,26 @@ export default function AppHeader({ totals }: AppHeaderProps) {
                         <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
                       </svg>
                       {t("nav.profile")}
+                    </Link>
+                    <Link
+                      href="/feedback"
+                      onClick={() => setDesktopProfileOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                      </svg>
+                      Feedback
+                    </Link>
+                    <Link
+                      href="/privacy"
+                      onClick={() => setDesktopProfileOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                      </svg>
+                      Privacidad
                     </Link>
                     <div className="border-t border-slate-100">
                       <button
@@ -309,6 +352,30 @@ export default function AppHeader({ totals }: AppHeaderProps) {
                   <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
                 </svg>
                 {t("nav.profile")}
+              </Link>
+            </div>
+
+            {/* Feedback + Privacy */}
+            <div className="px-4 py-3 border-b border-white/10 space-y-1">
+              <Link
+                href="/feedback"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-black text-white/70 hover:text-white hover:bg-white/10 transition-all"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                Feedback
+              </Link>
+              <Link
+                href="/privacy"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-black text-white/70 hover:text-white hover:bg-white/10 transition-all"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                Privacidad
               </Link>
             </div>
 

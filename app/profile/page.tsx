@@ -76,6 +76,8 @@ export default function ProfilePage() {
   const [gmailLastSync, setGmailLastSync] = useState<string | null>(null);
   const [gmailSyncing, setGmailSyncing] = useState(false);
   const [gmailSyncResult, setGmailSyncResult] = useState<string | null>(null);
+  const [gmailSyncsRemaining, setGmailSyncsRemaining] = useState<number | null>(null);
+  const [gmailDailyLimit, setGmailDailyLimit] = useState<number>(8);
 
   useEffect(() => {
     if (session?.user?.name) setDisplayName(session.user.name);
@@ -130,6 +132,8 @@ export default function ProfilePage() {
       .then(data => {
         setGmailConnected(data.connected);
         setGmailLastSync(data.last_sync_at ?? null);
+        if (typeof data.syncs_remaining === "number") setGmailSyncsRemaining(data.syncs_remaining);
+        if (typeof data.sync_daily_limit === "number") setGmailDailyLimit(data.sync_daily_limit);
       })
       .catch(() => {});
   }, [session]);
@@ -170,6 +174,13 @@ export default function ProfilePage() {
         } else {
           setGmailSyncResult(t("upload.syncNoNew"));
         }
+      })
+      .then(() => {
+        // Refresh sync counter after successful sync
+        apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/status`)
+          .then(r => r.json())
+          .then(d => { if (typeof d.syncs_remaining === "number") setGmailSyncsRemaining(d.syncs_remaining); })
+          .catch(() => {});
       })
       .catch(() => setGmailSyncResult("Error al sincronizar."))
       .finally(() => setGmailSyncing(false));
@@ -411,6 +422,26 @@ export default function ProfilePage() {
                 <p className="text-[10px] text-slate-300 font-bold mt-1">
                   {t("profile.lastSync", { date: new Date(gmailLastSync).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) })}
                 </p>
+              )}
+              {gmailConnected && gmailSyncsRemaining !== null && (
+                <div className="flex items-center gap-1.5 mt-2">
+                  {/* Progress dots */}
+                  <div className="flex gap-0.5">
+                    {Array.from({ length: gmailDailyLimit }).map((_, i) => (
+                      <div
+                        key={i}
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          i < gmailSyncsRemaining ? "bg-[#5ce1e6]" : "bg-white/20"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className={`text-[10px] font-black ${gmailSyncsRemaining === 0 ? "text-red-400" : gmailSyncsRemaining <= 2 ? "text-amber-400" : "text-white/50"}`}>
+                    {gmailSyncsRemaining === 0
+                      ? "Límite diario alcanzado"
+                      : `${gmailSyncsRemaining} de ${gmailDailyLimit} sync${gmailSyncsRemaining === 1 ? "" : "s"} restantes hoy`}
+                  </p>
+                </div>
               )}
               {gmailSyncResult && (
                 <p className="text-[11px] font-bold mt-2 text-[#090957]">{gmailSyncResult}</p>

@@ -1,8 +1,10 @@
+import Link from "next/link";
+
 export default function AppFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-auto bg-[#090957]">
+    <footer className="hidden sm:block mt-auto bg-[#090957]">
       <div className="max-w-6xl mx-auto px-6 md:px-12 py-8 space-y-5">
 
         {/* Brand + tagline */}
@@ -16,17 +18,16 @@ export default function AppFooter() {
         {/* Links */}
         <nav className="flex flex-wrap gap-x-5 gap-y-2">
           {[
-            { label: "Términos y condiciones", href: "#" },
-            { label: "Política de privacidad", href: "#" },
-            { label: "Soporte / Contacto",     href: "#" },
+            { label: "Política de privacidad", href: "/privacy"  },
+            { label: "Feedback / Contacto",    href: "/feedback" },
           ].map(({ label, href }) => (
-            <a
+            <Link
               key={label}
               href={href}
               className="text-[11px] font-bold text-white/60 hover:text-white transition-colors"
             >
               {label}
-            </a>
+            </Link>
           ))}
         </nav>
 
