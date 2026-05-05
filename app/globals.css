@@ -30,3 +30,9 @@ body {
   padding-right:  env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* 6. Prevent double-tap zoom on interactive elements */
+button, a, [role="button"] {
+  touch-action: manipulation;
+}
+

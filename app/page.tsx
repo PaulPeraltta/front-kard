@@ -2,6 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { usePullToRefresh } from "../hooks/usePullToRefresh";
 import BankSection from "../components/BankSection";
 import AppHeader from "../components/AppHeader";
 import PriorityCard from "../components/PriorityCard";
@@ -121,7 +122,15 @@ function NotifSubheader({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id
 
 // ── Welcome header ─────────────────────────────────────────────────────────────
 
-function WelcomeHeader({ name }: { name: string }) {
+function WelcomeHeader({
+  name,
+  savings,
+  savingsLoaded,
+}: {
+  name: string;
+  savings: { total_saved: number; count: number } | null;
+  savingsLoaded: boolean;
+}) {
   const t = useT();
   const hour = new Date().getHours();
   const greeting =
@@ -130,10 +139,35 @@ function WelcomeHeader({ name }: { name: string }) {
     hour < 20 ? t("greeting.afternoon")  :
                 t("greeting.night");
 
+  const showSavings = savingsLoaded && savings && savings.total_saved > 0;
+
+  const fmtSaved = new Intl.NumberFormat(undefined, {
+    style: "currency", currency: "ARS",
+    currencyDisplay: "narrowSymbol", maximumFractionDigits: 0,
+  }).format(savings?.total_saved ?? 0);
+
   return (
-    <div className="pb-2">
-      <h1 className="text-4xl font-black text-slate-800 leading-tight">{t("home.title", { name })}</h1>
-      <p className="text-slate-400 text-sm font-bold">{greeting}</p>
+    <div className="flex items-end justify-between gap-4 pb-2">
+      {/* Greeting */}
+      <div className="min-w-0">
+        <h1 className="text-3xl md:text-4xl font-black text-slate-800 leading-tight">{t("home.title", { name })}</h1>
+        <p className="text-slate-400 text-sm font-bold">{greeting}</p>
+      </div>
+
+      {/* Savings — right */}
+      {showSavings && (
+        <div className="flex-shrink-0 text-right">
+          <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">
+            {t("savings.title")}
+          </p>
+          <p className="text-lg md:text-xl font-black text-emerald-600 leading-none">
+            {fmtSaved}
+          </p>
+          <p className="hidden md:block text-slate-400 text-[11px] font-bold mt-0.5">
+            {t("savings.payments", { n: savings!.count })}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -179,7 +213,8 @@ function AllPaidDashboard({ tarjetas, savings }: AllPaidDashboardProps) {
   const fmtSaved = (n: number) =>
     new Intl.NumberFormat(undefined, {
       style: "currency", currency: "ARS",
-      currencyDisplay: "narrowSymbol", maximumFractionDigits: 0,
+      currencyDisplay: "narrowSymbol",
+      minimumFractionDigits: 2, maximumFractionDigits: 2,
     }).format(n);
 
   return (
@@ -269,12 +304,15 @@ export default function Home() {
   const { data: session, status: sessionStatus } = useSession();
   const router   = useRouter();
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const t = useT();
   const { isFree } = usePlan();
   const showUpgrade = useProUpgrade();
   const [showModal, setShowModal] = useState(false);
   const [gmailConnected, setGmailConnected] = useState(false);
   const [gmailSyncing, setGmailSyncing] = useState(false);
+  const [gmailSyncsRemaining, setGmailSyncsRemaining] = useState<number | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [savings, setSavings] = useState<{ total_saved: number; count: number } | null>(null);
   const [savingsLoaded, setSavingsLoaded] = useState(false);
@@ -339,6 +377,9 @@ export default function Home() {
       .then(r => r.json())
       .then(d => {
         setGmailConnected(d.connected);
+        if (d.connected && typeof d.syncs_remaining === "number") {
+          setGmailSyncsRemaining(d.syncs_remaining);
+        }
         if (d.connected && d.last_sync_at) {
           // Not first time — auto-sync if stale (>12h)
           const hoursSince = (Date.now() - new Date(d.last_sync_at).getTime()) / 3_600_000;
@@ -410,10 +451,21 @@ export default function Home() {
       } else {
         buscarTarjetas();
         pushNewToasts();
+        // Refresh sync counter
+        apiFetch(`${BACKEND}/api/v1/gmail/status`)
+          .then(r => r.json())
+          .then(d => { if (typeof d.syncs_remaining === "number") setGmailSyncsRemaining(d.syncs_remaining); })
+          .catch(() => {});
       }
     } catch {}
     setGmailSyncing(false);
   }, [userId, gmailSyncing, buscarTarjetas, pushNewToasts]);
+
+  const handlePullRefresh = useCallback(async () => {
+    await Promise.all([buscarTarjetas(), pushNewToasts()]);
+  }, [buscarTarjetas, pushNewToasts]);
+
+  const { pullY, refreshing: pullRefreshing, triggered } = usePullToRefresh(handlePullRefresh);
 
   const dismissToast = useCallback((id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
@@ -473,16 +525,53 @@ export default function Home() {
 
   const pendingCount = tarjetas.filter(t => t.payment_status === "PENDING").length;
 
+  if (!mounted) return (
+    <div className="min-h-screen bg-slate-50">
+      <AppHeader />
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50">
 
+      <AppHeader />
+
+      {/* Pull-to-refresh indicator — z-20 keeps it behind the sticky header (z-30) */}
+      <div
+        className="fixed left-0 right-0 z-20 flex justify-center pointer-events-none"
+        style={{
+          top: 0,
+          transform: `translateY(${pullY + 52}px)`,
+          opacity: pullY < 8 && !pullRefreshing ? 0 : 1,
+          transition: !pullRefreshing && pullY === 0 ? "transform 0.3s ease, opacity 0.2s ease" : "none",
+        }}
+      >
+        <div className={`w-9 h-9 rounded-full bg-white shadow-md border flex items-center justify-center ${
+          triggered || pullRefreshing ? "border-[#090957]/30" : "border-slate-200"
+        }`}>
+          {pullRefreshing ? (
+            <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+            </svg>
+          ) : (
+            <svg
+              width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke={triggered ? "#090957" : "#94a3b8"}
+              strokeWidth="2.5" strokeLinecap="round"
+              style={{ transform: triggered ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s ease, stroke 0.2s ease" }}
+            >
+              <path d="M12 5v14M5 12l7 7 7-7"/>
+            </svg>
+          )}
+        </div>
+      </div>
+
       {sessionStatus === "loading" || (sessionStatus === "authenticated" && (!userId || loadingCards)) ? (
-        <div className="min-h-screen flex items-center justify-center">
+        <div className="flex items-center justify-center py-32">
           <div className="w-14 h-14 border-4 border-[#090957] border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
       <>
-      <AppHeader totals={globalTotals} />
 
       {toasts.length > 0 && (
         <NotifSubheader toasts={toasts} onDismiss={dismissToast} />
@@ -572,7 +661,7 @@ export default function Home() {
           <div className="space-y-5">
 
             {/* Welcome */}
-            <WelcomeHeader name={firstName} />
+            <WelcomeHeader name={firstName} savings={savings} savingsLoaded={savingsLoaded} />
 
             {/* Error */}
             {error && (
@@ -630,56 +719,39 @@ export default function Home() {
                     )}
                   </button>
                 </div>
+                {gmailConnected && gmailSyncsRemaining !== null && (
+                  <p className="text-center text-[11px] font-bold text-slate-400 mt-1">
+                    {gmailSyncsRemaining === 0
+                      ? "Límite de sincronizaciones alcanzado por hoy"
+                      : `${gmailSyncsRemaining} sincronización${gmailSyncsRemaining === 1 ? "" : "es"} restante${gmailSyncsRemaining === 1 ? "" : "s"} hoy`}
+                  </p>
+                )}
               </div>
             )}
 
-            {/* Savings widget — only shown when there are pending cards (otherwise it's inside AllPaidDashboard) */}
-            {savingsLoaded && priorityGroup && savings && savings.total_saved > 0 && (
-              <div className="flex items-center justify-between px-5 py-4 bg-emerald-50 border border-emerald-100 rounded-2xl">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center flex-shrink-0">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round">
-                      <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="text-emerald-800 font-black text-sm leading-tight">{t("savings.title")}</p>
-                    <p className="text-emerald-600 text-[11px] font-bold">{t("savings.payments", { n: savings.count })}</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-emerald-500 mb-0.5">{t("savings.total")}</p>
-                  <p className="text-emerald-700 font-black text-lg leading-none">
-                    {new Intl.NumberFormat(undefined, { style: "currency", currency: "ARS", currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(savings.total_saved)}
-                  </p>
-                </div>
-              </div>
-            )}
 
             {/* Priority card — or all-paid dashboard */}
             {tarjetas.length > 0 && (
-              priorityGroup ? (
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">
-                    {t("home.priorityLabel")}
-                  </p>
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">
+                  {priorityGroup ? t("home.priorityLabel") : t("home.allPaidLabel")}
+                </p>
+                {priorityGroup ? (
                   <PriorityCard tarjetas={priorityGroup} />
-                </div>
-              ) : (
-                <div className="relative overflow-hidden">
-                  <AllPaidDashboard tarjetas={tarjetas} savings={savings} />
-                </div>
-              )
+                ) : (
+                  <div className="relative overflow-hidden">
+                    <AllPaidDashboard tarjetas={tarjetas} savings={savings} />
+                  </div>
+                )}
+              </div>
             )}
 
             {/* Banks */}
             {tarjetas.length > 0 && (
               <div className="space-y-6">
-                {priorityGroup && (
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-                    {t("home.allCards")}
-                  </p>
-                )}
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  {t("home.allCards")}
+                </p>
                 {(Object.entries(groupedByBank) as [string, typeof groupedByBank[string]][]).map(([bankName, data]) => (
                   <BankSection
                     key={bankName}

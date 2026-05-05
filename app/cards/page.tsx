@@ -91,7 +91,7 @@ export default function CardsPage() {
   return (
     <div className="min-h-screen bg-slate-50">
 
-      <AppHeader totals={totals} />
+      <AppHeader />
 
       {/* ── Content ── */}
       <main className="max-w-6xl mx-auto px-6 md:px-12 py-10">

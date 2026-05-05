@@ -3,6 +3,7 @@ import React, { useState, useMemo, useRef } from "react";
 import StatementCard, { Statement } from "./StatementCard";
 import { getBankTheme } from "@/utils/bankColors";
 import { getPaymentLink } from "@/utils/bankLinks";
+import { openExternal } from "@/utils/openExternal";
 import BankLogo from "./BankLogo";
 import { useT } from "@/context/LanguageContext";
 
@@ -42,7 +43,7 @@ export default function BankSection({ bankName, cards, subtotals, onDelete }: Ba
 
   const handleHomebanking = (e: React.MouseEvent) => {
     e.stopPropagation();
-    window.open(getPaymentLink(bankName), "_blank", "noopener,noreferrer");
+    openExternal(getPaymentLink(bankName));
   };
 
   const HomebankingIcon = () => (

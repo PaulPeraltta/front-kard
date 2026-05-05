@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useConfirm } from "@/context/ConfirmContext";
 import { getBankTheme } from "@/utils/bankColors";
 import { getPaymentLink } from "@/utils/bankLinks";
+import { openExternal } from "@/utils/openExternal";
 import { getUrgencyBadge } from "@/utils/urgency";
 import AppHeader from "@/components/AppHeader";
 import BankLogo from "@/components/BankLogo";
@@ -986,7 +987,7 @@ export default function CardDetailPage() {
             {/* CTAs */}
             <div className="flex items-center gap-2">
               <button
-                onClick={() => window.open(getPaymentLink(base.bank_name), "_blank", "noopener,noreferrer")}
+                onClick={() => openExternal(getPaymentLink(base.bank_name))}
                 className="flex-1 bg-[#090957] hover:bg-[#0c0c7a] text-white py-3 rounded-2xl font-black text-sm shadow-lg shadow-[#090957]/25 active:scale-[0.98] transition-all"
               >
                 {t("card.payAt", { bank: base.bank_name })} →
