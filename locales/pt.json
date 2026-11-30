@@ -2,6 +2,7 @@
   "nav": {
     "home": "Início",
     "cards": "Cartões",
+    "dashboard": "Dashboard",
     "notifications": "Notificações",
     "profile": "Perfil",
     "logout": "Sair"
@@ -21,6 +22,7 @@
     "syncing": "Sincronizando...",
     "priorityLabel": "Atenção prioritária",
     "allCards": "Todos os cartões",
+    "allPaidLabel": "Visão geral",
     "allPaidTitle": "Tudo em dia",
     "allPaidSubtitle": "Nenhum vencimento pendente",
     "nextClosings": "Próximos fechamentos"
@@ -243,6 +245,24 @@
     "subtitle": "Pagando em dia você evita juros",
     "total": "Total economizado",
     "payments": "{n} pagamentos em dia"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "savingsLabel": "Juros evitados pagando em dia",
+    "savingsSubtitle": "Em {n} pagamentos realizados antes do vencimento",
+    "savingsEmpty": "—",
+    "savingsEmptyHint": "Pague suas faturas antes do vencimento para começar a ver sua economia acumulada.",
+    "savingsBadge": "Em dia",
+    "spendingChart": "Gastos por mês",
+    "spendingChartSubtitle": "Total dos seus cartões por período de fechamento",
+    "noChartData": "Dados insuficientes para exibir o gráfico",
+    "paymentHistory": "Histórico de pagamentos",
+    "paymentHistorySubtitle": "Faturas que já foram pagas",
+    "noHistory": "Ainda não há pagamentos registrados",
+    "statusFull": "Pago integral",
+    "statusMinimum": "Pagamento mínimo",
+    "paidOn": "Pago em {date}",
+    "dueDate": "Vencia em {date}"
   },
   "common": {
     "loading": "Carregando...",

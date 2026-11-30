@@ -76,6 +76,8 @@ export default function BankLogo({ bankName, size = 40, className = "" }: BankLo
           alt={bankName}
           width={size - 8}
           height={size - 8}
+          loading="lazy"
+          decoding="async"
           className="object-contain"
           onError={() => setFailed(true)}
         />

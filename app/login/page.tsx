@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -44,9 +45,12 @@ export default function LoginPage() {
           {/* Logo + brand */}
           <div className="flex flex-col items-center mb-6">
             <div className="flex items-center gap-3 mb-1.5">
-              <img
+              <Image
                 src="/logo_transparent.png"
                 alt="Kard"
+                width={80}
+                height={80}
+                priority
                 className="h-20 w-20 object-contain"
               />
               <h1 className="text-white font-black text-5xl tracking-tight leading-none">
@@ -128,7 +132,15 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full flex items-center justify-center gap-3 border-2 border-slate-200 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-700 font-bold py-2.5 rounded-2xl transition-all active:scale-[0.98] mb-2.5 text-sm"
             >
-              <img src="https://authjs.dev/img/providers/google.svg" alt="Google" className="w-5 h-5" />
+              <img
+                src="https://authjs.dev/img/providers/google.svg"
+                alt="Google"
+                width={20}
+                height={20}
+                loading="lazy"
+                decoding="async"
+                className="w-5 h-5"
+              />
               Continuar con Google
             </button>
 

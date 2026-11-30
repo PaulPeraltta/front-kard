@@ -1,6 +1,6 @@
 "use client";
 
-import { signIn, signOut, useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 
 export default function AuthButton() {
   const { data: session } = useSession();
@@ -11,7 +11,11 @@ export default function AuthButton() {
         {session.user?.image && (
           <img
             src={session.user.image}
-            alt="User"
+            alt={session.user.name ?? "User"}
+            width={36}
+            height={36}
+            loading="lazy"
+            decoding="async"
             className="w-9 h-9 rounded-xl object-cover flex-shrink-0"
             referrerPolicy="no-referrer"
           />

@@ -42,8 +42,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
   themeColor: "#090957",
 };
@@ -51,8 +49,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
   return (
-    <html lang="es" style={{ overscrollBehavior: "none" }}>
-      <body className="flex flex-col min-h-screen" style={{ overscrollBehavior: "none" }}>
+    <html lang="es" className={`${geistSans.variable} ${geistMono.variable}`} style={{ overscrollBehavior: "none" }}>
+      <body className="font-sans antialiased flex flex-col min-h-screen" style={{ overscrollBehavior: "none" }}>
         <AuthProvider session={session}>
           <LanguageProvider>
             <PlanProvider>
