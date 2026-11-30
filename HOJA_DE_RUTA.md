@@ -96,10 +96,10 @@ Archivos: `app/card/[id]/page.tsx`, `app/page.tsx`, `app/profile/page.tsx`
 
 | Tarea | Agente | Fase | Estado |
 |---|---|---|---|
-| C1 Estados contradictorios | Codex | 1 | ⬜ |
-| C2 Modales y controles | Codex | 1 | ⬜ |
-| A1 Base global | agy | 1 | ⬜ |
-| A2 Imágenes | agy | 1 | ⬜ |
+| C1 Estados contradictorios | Codex | 1 | ✅ |
+| C2 Modales y controles | Codex | 1 | ✅ |
+| A1 Base global | agy | 1 | ✅ |
+| A2 Imágenes | agy | 1 | ✅ |
 | A3 Tokens/contraste/tipo | agy | 2 | ⬜ |
 | C3 Revisión A3 | Codex | 2 | ⬜ |
 | C4 Targets táctiles | Codex | 3 | ⬜ |
