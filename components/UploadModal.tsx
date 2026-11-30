@@ -1,10 +1,11 @@
 "use client";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useId } from "react";
 import { useT } from "@/context/LanguageContext";
 import { usePlan } from "@/context/PlanContext";
 import { useProUpgrade } from "@/context/ProUpgradeContext";
 import { fmtDate } from "@/utils/formatDate";
 import { apiFetch } from "@/utils/apiFetch";
+import { useDialog } from "@/hooks/useDialog";
 
 type Step = "idle" | "uploading" | "preview" | "saving" | "gmail-syncing" | "gmail-done" | "gmail-passwords";
 
@@ -72,6 +73,8 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
   const [needsPassword, setNeedsPassword]     = useState<{ filename: string; sender: string; subject: string }[]>([]);
   const [pdfPasswords, setPdfPasswords]       = useState<Record<string, string>>({});
   const [manualRequired, setManualRequired]   = useState<{ sender: string; subject: string }[]>([]);
+  const titleId = useId();
+  const dialogRef = useDialog<HTMLDivElement>(onClose);
 
   useEffect(() => {
     if (!userId) return;
@@ -182,7 +185,14 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/50 backdrop-blur-sm"
       onClick={e => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden"
+      >
 
         {/* ── Header ── */}
         <div className="flex items-center justify-between px-7 pt-7 pb-5">
@@ -194,7 +204,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
               </svg>
             </div>
             <div>
-              <h2 className="text-[#090957] font-black text-lg leading-none">{t("upload.title")}</h2>
+              <h2 id={titleId} className="text-[#090957] font-black text-lg leading-none">{t("upload.title")}</h2>
               <p className="text-slate-400 text-xs mt-0.5">
                 {step === "idle"          && t("upload.subtitleIdle")}
                 {step === "uploading"     && t("upload.subtitleUploading")}
@@ -207,7 +217,9 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Cerrar"
             className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 transition-all"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -280,7 +292,8 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 <div className="flex-1 h-px bg-slate-100" />
               </div>
 
-              <div
+              <button
+                type="button"
                 onDragOver={e => { e.preventDefault(); setDragging(true); }}
                 onDragEnter={() => setDragging(true)}
                 onDragLeave={() => setDragging(false)}
@@ -301,8 +314,9 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                   <p className="text-slate-700 font-bold text-sm">{t("upload.dropPdf")}</p>
                   <p className="text-slate-400 text-xs mt-0.5">o hacé click para seleccionar · máx. 5 MB</p>
                 </div>
-              </div>
+              </button>
               <input ref={fileInputRef} type="file" accept="application/pdf" className="hidden"
+                aria-label="Seleccionar archivo PDF"
                 onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
             </div>
           )}
@@ -370,10 +384,11 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
 
               {/* Alias input */}
               <div>
-                <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">
+                <label htmlFor="statement-alias" className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">
                   Alias de tarjeta <span className="text-slate-300 normal-case tracking-normal font-medium">(opcional)</span>
                 </label>
                 <input
+                  id="statement-alias"
                   type="text"
                   value={alias}
                   onChange={e => setAlias(e.target.value)}
@@ -442,11 +457,13 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 </p>
               </div>
 
-              {needsPassword.map(pdf => (
+              {needsPassword.map((pdf, index) => (
                 <div key={pdf.filename} className="rounded-2xl border border-slate-100 p-4 space-y-2">
                   <p className="text-xs font-black text-slate-700 truncate">{pdf.subject}</p>
                   <p className="text-[10px] text-slate-400 truncate">{pdf.sender}</p>
+                  <label htmlFor={`pdf-password-${index}`} className="sr-only">Contraseña del PDF de {pdf.subject}</label>
                   <input
+                    id={`pdf-password-${index}`}
                     type="password"
                     placeholder="Contraseña del PDF"
                     value={pdfPasswords[pdf.filename] ?? ""}

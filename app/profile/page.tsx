@@ -73,11 +73,15 @@ export default function ProfilePage() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [gmailConnected, setGmailConnected] = useState(false);
+  const [gmailStatusLoaded, setGmailStatusLoaded] = useState(false);
   const [gmailLastSync, setGmailLastSync] = useState<string | null>(null);
   const [gmailSyncing, setGmailSyncing] = useState(false);
   const [gmailSyncResult, setGmailSyncResult] = useState<string | null>(null);
   const [gmailSyncsRemaining, setGmailSyncsRemaining] = useState<number | null>(null);
   const [gmailDailyLimit, setGmailDailyLimit] = useState<number>(8);
+
+  const gmailFeatureAvailable = !isFree;
+  const gmailFeatureConnected = gmailConnected && gmailFeatureAvailable;
 
   useEffect(() => {
     if (session?.user?.name) setDisplayName(session.user.name);
@@ -135,7 +139,8 @@ export default function ProfilePage() {
         if (typeof data.syncs_remaining === "number") setGmailSyncsRemaining(data.syncs_remaining);
         if (typeof data.sync_daily_limit === "number") setGmailDailyLimit(data.sync_daily_limit);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setGmailStatusLoaded(true));
   }, [session]);
 
   function connectGmail() {
@@ -409,21 +414,25 @@ export default function ProfilePage() {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-0.5">
                 <p className="font-black text-slate-800 text-sm">Gmail</p>
-                {gmailConnected && (
+                {gmailFeatureConnected && (
                   <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-green-100 text-green-700">
                     {t("profile.connected")}
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
-                {gmailConnected ? t("profile.gmailConnectedDesc") : t("profile.gmailDisconnectedDesc")}
+                {!gmailStatusLoaded || (gmailConnected && isFree)
+                  ? null
+                  : gmailConnected
+                    ? t("profile.gmailConnectedDesc")
+                    : t("profile.gmailDisconnectedDesc")}
               </p>
-              {gmailConnected && gmailLastSync && (
+              {gmailFeatureConnected && gmailLastSync && (
                 <p className="text-[10px] text-slate-300 font-bold mt-1">
                   {t("profile.lastSync", { date: new Date(gmailLastSync).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) })}
                 </p>
               )}
-              {gmailConnected && gmailSyncsRemaining !== null && (
+              {gmailFeatureConnected && gmailSyncsRemaining !== null && (
                 <div className="flex items-center gap-1.5 mt-2">
                   {/* Progress dots */}
                   <div className="flex gap-0.5">
@@ -449,8 +458,8 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="flex gap-2 mt-4">
-            {gmailConnected && !isFree ? (
+          {gmailStatusLoaded && <div className="flex gap-2 mt-4">
+            {gmailFeatureConnected ? (
               <>
                 <button
                   onClick={syncGmail}
@@ -488,7 +497,7 @@ export default function ProfilePage() {
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                       <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                     </svg>
-                    {t("profile.connect")}
+                    {gmailConnected ? t("profile.upgradeCta") : t("profile.connect")}
                     <span className="text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600 ml-0.5">Pro</span>
                   </>
                 ) : (
@@ -502,7 +511,7 @@ export default function ProfilePage() {
                 )}
               </button>
             )}
-          </div>
+          </div>}
         </div>
 
         {/* ── Suscripción ── */}

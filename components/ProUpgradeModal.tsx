@@ -1,6 +1,8 @@
 "use client";
 
+import { useId } from "react";
 import { useT } from "@/context/LanguageContext";
+import { useDialog } from "@/hooks/useDialog";
 
 const PRO_FEATURES = [
   "plans.proF2",
@@ -33,13 +35,22 @@ interface Props {
 
 export default function ProUpgradeModal({ featureKey, onClose }: Props) {
   const t = useT();
+  const titleId = useId();
+  const dialogRef = useDialog<HTMLDivElement>(onClose);
 
   return (
     <div
       className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-6 bg-black/60 backdrop-blur-sm"
       onClick={e => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-white w-full sm:max-w-sm rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[88vh]">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="bg-white w-full sm:max-w-sm rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
+      >
 
         {/* Dark header */}
         <div className="bg-gradient-to-br from-[#090957] to-[#1a1a8c] px-6 pt-7 pb-6 rounded-t-[2rem] flex-shrink-0">
@@ -50,7 +61,9 @@ export default function ProUpgradeModal({ featureKey, onClose }: Props) {
               </svg>
             </div>
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Cerrar"
               className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/50 hover:bg-white/20 transition-colors"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -62,9 +75,9 @@ export default function ProUpgradeModal({ featureKey, onClose }: Props) {
           <p className="text-[9px] font-black uppercase tracking-widest text-[#5ce1e6]/60 mb-0.5">
             {t("upgrade.title")}
           </p>
-          <p className="text-white font-black text-xl leading-tight">
+          <h2 id={titleId} className="text-white font-black text-xl leading-tight">
             {t("upgrade.subtitle")}
-          </p>
+          </h2>
 
           {/* Highlighted feature the user tried to access */}
           {featureKey && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePlan } from "@/context/PlanContext";
 import { useProUpgrade } from "@/context/ProUpgradeContext";
@@ -12,11 +12,41 @@ interface UploadButtonProps {
   syncDisabled: boolean;
 }
 
+function UploadIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/>
+      <line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+  );
+}
+
+function SyncIcon({ spin = false, size = 18 }: { spin?: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={spin ? "animate-spin" : ""} aria-hidden="true">
+      {spin ? <path d="M21 12a9 9 0 1 1-6.219-8.56"/> : <>
+        <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/>
+        <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>
+      </>}
+    </svg>
+  );
+}
+
 export default function UploadButton({ onClick, onSync, syncing, syncDisabled }: UploadButtonProps) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const { isFree } = usePlan();
   const showUpgrade = useProUpgrade();
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
 
   const handleSync = () => {
     setOpen(false);
@@ -29,35 +59,6 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
     setOpen(false);
   };
 
-  // ── shared icon helpers ────────────────────────────────────────────────────
-
-  const UploadIcon = ({ size = 18 }: { size?: number }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-      <polyline points="17 8 12 3 7 8"/>
-      <line x1="12" y1="3" x2="12" y2="15"/>
-    </svg>
-  );
-
-  const SyncIcon = ({ spin = false, size = 18 }: { spin?: boolean; size?: number }) => (
-    <svg
-      width={size} height={size} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-      className={spin ? "animate-spin" : ""}
-    >
-      {spin ? (
-        <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
-      ) : (
-        <>
-          <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
-          <path d="M21 3v5h-5"/>
-          <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
-          <path d="M3 21v-5h5"/>
-        </>
-      )}
-    </svg>
-  );
-
   return (
     <>
       {/* ══════════════════════════════════════════════════════════════════════
@@ -68,6 +69,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
         <button
           onClick={handleSync}
           disabled={syncing}
+          aria-label={isFree ? "Gmail Pro" : syncDisabled ? "Conectar Gmail" : syncing ? "Sincronizando Gmail" : "Sincronizar Gmail"}
           title={isFree ? "Gmail (Pro)" : syncDisabled ? "Conectar Gmail" : "Sincronizar Gmail"}
           className="relative flex items-center justify-center w-12 h-12 rounded-2xl text-white bg-[#090957] hover:bg-[#0c0c7a] active:scale-95 transition-all shadow-[0_4px_20px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.08)] disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -102,7 +104,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
         />
       )}
 
-      <div className={`sm:hidden fixed bottom-7 right-6 z-50 flex flex-col items-end gap-3 ${open ? "pointer-events-auto" : "pointer-events-none"}`}>
+      <div id="quick-actions" className={`sm:hidden fixed bottom-7 right-6 z-50 flex flex-col items-end gap-3 ${open ? "pointer-events-auto" : "pointer-events-none"}`}>
 
         {/* Option: Subir desde archivos */}
         <div className={`flex items-center gap-3 transition-all duration-200 ${
@@ -113,6 +115,8 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
           </span>
           <button
             onClick={handleUpload}
+            aria-label="Subir resumen desde archivos"
+            tabIndex={open ? 0 : -1}
             className="w-12 h-12 rounded-2xl bg-[#090957] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-2 ring-white/25 active:scale-95 transition-transform flex-shrink-0"
           >
             <UploadIcon />
@@ -133,6 +137,8 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
           <button
             onClick={handleSync}
             disabled={syncing}
+            aria-label={isFree ? "Sincronizar Gmail con Pro" : syncDisabled ? "Conectar Gmail" : syncing ? "Sincronizando Gmail" : "Sincronizar con Gmail"}
+            tabIndex={open ? 0 : -1}
             className="w-12 h-12 rounded-2xl bg-[#090957] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-2 ring-white/25 active:scale-95 transition-transform flex-shrink-0 disabled:opacity-60"
           >
             <SyncIcon spin={syncing} />
@@ -144,6 +150,8 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
           onClick={() => setOpen(v => !v)}
           className="w-14 h-14 rounded-2xl bg-[#090957] hover:bg-[#0c0c7a] text-white flex items-center justify-center shadow-[0_4px_24px_rgba(0,0,0,0.4),0_0_0_1px_rgba(255,255,255,0.08)] active:scale-95 transition-all pointer-events-auto"
           aria-label={open ? "Cerrar" : "Agregar"}
+          aria-expanded={open}
+          aria-controls="quick-actions"
         >
           <svg
             width="22" height="22" viewBox="0 0 24 24" fill="none"

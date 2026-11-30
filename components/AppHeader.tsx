@@ -74,6 +74,18 @@ export default function AppHeader() {
   }, [pathname]);
 
   useEffect(() => {
+    if (!mobileOpen && !desktopProfileOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        setDesktopProfileOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen, desktopProfileOpen]);
+
+  useEffect(() => {
     if (!userId) return;
     const poll = async () => {
       try {
@@ -179,6 +191,9 @@ export default function AppHeader() {
             <div className="hidden sm:block relative flex-shrink-0">
               <button
                 onClick={() => setDesktopProfileOpen(v => !v)}
+                aria-label={t("nav.profile")}
+                aria-expanded={desktopProfileOpen}
+                aria-controls="desktop-profile-menu"
                 className="flex items-center gap-2 pl-2 pr-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition-all"
               >
                 {session.user?.image ? (
@@ -199,8 +214,8 @@ export default function AppHeader() {
 
               {desktopProfileOpen && (
                 <>
-                  <div className="fixed inset-0 z-40" onClick={() => setDesktopProfileOpen(false)} />
-                  <div className="absolute right-0 top-full mt-2 z-50 bg-white rounded-2xl shadow-2xl shadow-black/15 border border-slate-100 overflow-hidden min-w-[200px]">
+                  <div className="fixed inset-0 z-40" onClick={() => setDesktopProfileOpen(false)} aria-hidden="true" />
+                  <div id="desktop-profile-menu" className="absolute right-0 top-full mt-2 z-50 bg-white rounded-2xl shadow-2xl shadow-black/15 border border-slate-100 overflow-hidden min-w-[200px]">
                     <div className="px-4 py-3 border-b border-slate-100">
                       <p className="text-slate-800 font-black text-sm leading-tight truncate">{session.user?.name ?? "Usuario"}</p>
                       <p className="text-slate-400 text-xs truncate mt-0.5">{session.user?.email}</p>
@@ -258,6 +273,8 @@ export default function AppHeader() {
               onClick={() => setMobileOpen(v => !v)}
               className="sm:hidden flex items-center justify-center w-9 h-9 rounded-xl hover:bg-white/10 transition-all flex-shrink-0"
               aria-label="Menú"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation"
             >
               {mobileOpen ? (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round">
@@ -293,7 +310,7 @@ export default function AppHeader() {
             className="sm:hidden fixed inset-x-0 bottom-0 top-[88px] z-20 bg-black/40 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="sm:hidden relative z-20 bg-[#090957] border-t border-white/10">
+          <div id="mobile-navigation" className="sm:hidden relative z-20 bg-[#090957] border-t border-white/10">
 
             {/* User info */}
             <div className="flex items-center gap-3 px-6 py-4 border-b border-white/10">

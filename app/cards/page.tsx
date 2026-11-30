@@ -114,7 +114,9 @@ export default function CardsPage() {
             <svg className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
               <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
             </svg>
+            <label htmlFor="cards-search" className="sr-only">{t("cards.searchPlaceholder")}</label>
             <input
+              id="cards-search"
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}

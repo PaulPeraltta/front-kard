@@ -696,6 +696,7 @@ export default function CardDetailPage() {
   const base      = cardGroup[0];
   const theme     = getBankTheme(base.bank_name);
   const conMinimo = cardGroup.find(t => t.minimum_payment && parseFloat(t.minimum_payment) > 0) ?? base;
+  const isFullyPaid = cardGroup.every(statement => statement.payment_status === "FULLY_PAID");
 
   const handleMarkPaid = async (newStatus: "FULLY_PAID" | "MINIMUM_PAID" | "PENDING") => {
     setMarkingPaid(true);
@@ -870,7 +871,7 @@ export default function CardDetailPage() {
                 }
               />
 
-              {base.interest_rate_tna && parseFloat(base.interest_rate_tna) > 0 && (() => {
+              {!isFullyPaid && base.interest_rate_tna && parseFloat(base.interest_rate_tna) > 0 && (() => {
                 const arsStmt = cardGroup.find(s => s.currency === "ARS") ?? base;
                 const { total } = calcInterest(parseFloat(base.interest_rate_tna), parseFloat(arsStmt.amount_due) || 0);
                 return (

@@ -15,6 +15,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useT } from "../context/LanguageContext";
 import { usePlan } from "../context/PlanContext";
 import { useProUpgrade } from "../context/ProUpgradeContext";
+import { useDialog } from "../hooks/useDialog";
 import { fmtDateObj } from "../utils/formatDate";
 import { apiFetch } from "../utils/apiFetch";
 
@@ -321,6 +322,10 @@ export default function Home() {
   const [dniInput, setDniInput] = useState("");
   const [savingDni, setSavingDni] = useState(false);
   const [dniError, setDniError] = useState(false);
+  const dniDialogRef = useDialog<HTMLDivElement>(
+    () => setDniDismissed(true),
+    dniMissing && !dniDismissed,
+  );
   const {
     userId, setUserId, userEmail, setUserEmail,
     tarjetas, loading: loadingCards, error, buscarTarjetas,
@@ -579,7 +584,14 @@ export default function Home() {
 
       {dniMissing && !dniDismissed && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 flex flex-col gap-5">
+          <div
+            ref={dniDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dni-dialog-title"
+            tabIndex={-1}
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 flex flex-col gap-5"
+          >
             {/* Icon */}
             <div className="w-14 h-14 rounded-2xl bg-[#090957]/10 flex items-center justify-center mx-auto">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="2" strokeLinecap="round">
@@ -591,7 +603,7 @@ export default function Home() {
 
             {/* Text */}
             <div className="text-center">
-              <h2 className="text-lg font-black text-slate-800 mb-1">Completá tu perfil</h2>
+              <h2 id="dni-dialog-title" className="text-lg font-black text-slate-800 mb-1">Completá tu perfil</h2>
               <p className="text-sm text-slate-500 leading-snug">
                 Algunos bancos como <strong>Supervielle</strong> protegen sus PDFs con contraseña. Kard usa tu DNI para desbloquearlos automáticamente.
               </p>
@@ -599,8 +611,9 @@ export default function Home() {
 
             {/* Input */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">DNI</label>
+              <label htmlFor="dni-input" className="text-[10px] font-black uppercase tracking-widest text-slate-400">DNI</label>
               <input
+                id="dni-input"
                 type="text"
                 inputMode="numeric"
                 placeholder="Sin puntos ni espacios"
