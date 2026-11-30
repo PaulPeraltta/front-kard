@@ -272,7 +272,7 @@ export default function AppHeader() {
             <button
               onClick={() => setMobileOpen(v => !v)}
               className="sm:hidden flex items-center justify-center w-9 h-9 rounded-xl hover:bg-white/10 transition-all flex-shrink-0"
-              aria-label="Menú"
+              aria-label={mobileOpen ? t("accessibility.close") : t("accessibility.menu")}
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation"
             >

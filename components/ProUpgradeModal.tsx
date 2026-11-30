@@ -63,7 +63,7 @@ export default function ProUpgradeModal({ featureKey, onClose }: Props) {
             <button
               type="button"
               onClick={onClose}
-              aria-label="Cerrar"
+              aria-label={t("accessibility.closeDialog")}
               className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/50 hover:bg-white/20 transition-colors"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">

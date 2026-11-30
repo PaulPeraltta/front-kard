@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import { fmtDateObj } from "@/utils/formatDate";
 import { apiFetch } from "@/utils/apiFetch";
+import { useT } from "@/context/LanguageContext";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -35,6 +36,7 @@ function formatDate(iso: string): string {
 export default function NotificationsPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const t = useT();
   const [tab, setTab] = useState<"notificaciones" | "pendientes">("notificaciones");
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -196,10 +198,11 @@ export default function NotificationsPage() {
                     <NotifContent n={n} />
                     <button
                       onClick={() => handleDelete(n.id)}
+                      aria-label={t("notifications.delete")}
                       className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-slate-300 hover:text-red-400 hover:bg-red-50 transition-all mt-0.5"
-                      title="Borrar"
+                      title={t("notifications.delete")}
                     >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
                     </button>
                   </div>
                 )}

@@ -219,7 +219,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={t("accessibility.closeDialog")}
             className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 transition-all"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -316,7 +316,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 </div>
               </button>
               <input ref={fileInputRef} type="file" accept="application/pdf" className="hidden"
-                aria-label="Seleccionar archivo PDF"
+                aria-label={t("accessibility.selectPdf")}
                 onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
             </div>
           )}
@@ -461,7 +461,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 <div key={pdf.filename} className="rounded-2xl border border-slate-100 p-4 space-y-2">
                   <p className="text-xs font-black text-slate-700 truncate">{pdf.subject}</p>
                   <p className="text-[10px] text-slate-400 truncate">{pdf.sender}</p>
-                  <label htmlFor={`pdf-password-${index}`} className="sr-only">Contraseña del PDF de {pdf.subject}</label>
+                  <label htmlFor={`pdf-password-${index}`} className="sr-only">{t("accessibility.passwordForPdf", { subject: pdf.subject })}</label>
                   <input
                     id={`pdf-password-${index}`}
                     type="password"

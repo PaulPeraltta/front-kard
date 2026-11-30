@@ -526,6 +526,7 @@ function calcInterest(tna: number, balance: number) {
 function InterestCalculatorModal({ tna, amountDue, currency, onClose }: {
   tna: string; amountDue: string; currency: string; onClose: () => void;
 }) {
+  const t = useT();
   const tnaNum = parseFloat(tna);
   const [balance, setBalance] = useState((parseFloat(amountDue) || 0).toFixed(2));
   const balNum = parseFloat(balance) || 0;
@@ -551,7 +552,7 @@ function InterestCalculatorModal({ tna, amountDue, currency, onClose }: {
               <p className="text-slate-400 text-xs mt-0.5">TNA {tnaNum}% · 30 días</p>
             </div>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 transition-all">✕</button>
+          <button onClick={onClose} aria-label={t("accessibility.closeDialog")} className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 transition-all">✕</button>
         </div>
 
         <div className="h-px bg-slate-100 mx-7" />
@@ -1010,9 +1011,10 @@ export default function CardDetailPage() {
                   router.push("/");
                 }}
                 title={t("card.delete")}
+                aria-label={t("card.delete")}
                 className="w-11 h-11 flex items-center justify-center rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white transition-all shadow-md shadow-red-600/30 flex-shrink-0"
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <polyline points="3 6 5 6 21 6"/>
                   <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
                   <path d="M10 11v6"/><path d="M14 11v6"/>

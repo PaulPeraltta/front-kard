@@ -140,10 +140,11 @@ export default function StatementCard({ tarjetas, onDelete }: StatementCardProps
         </button>
         <button
           onClick={handleDelete}
+          aria-label={t("card.delete")}
           className="px-3 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white transition-all duration-150 active:scale-95 shadow-sm shadow-red-500/30"
           title={t("card.delete")}
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <polyline points="3 6 5 6 21 6"/>
             <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
             <path d="M10 11v6"/><path d="M14 11v6"/>

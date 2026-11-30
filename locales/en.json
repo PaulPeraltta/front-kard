@@ -7,6 +7,19 @@
     "profile": "Profile",
     "logout": "Sign out"
   },
+  "accessibility": {
+    "close": "Close",
+    "closeDialog": "Close dialog",
+    "selectPdf": "Select PDF file",
+    "passwordForPdf": "Password for PDF from {subject}",
+    "uploadFromFiles": "Upload statement from files",
+    "gmailPro": "Gmail Pro",
+    "syncGmailPro": "Sync Gmail with Pro",
+    "menu": "Menu",
+    "userId": "User ID",
+    "confirmAction": "Confirm action",
+    "dismissNotification": "Dismiss notification"
+  },
   "greeting": {
     "morning": "Good morning",
     "afternoon": "Good afternoon",

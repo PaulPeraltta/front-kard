@@ -7,6 +7,19 @@
     "profile": "Perfil",
     "logout": "Cerrar sesión"
   },
+  "accessibility": {
+    "close": "Cerrar",
+    "closeDialog": "Cerrar diálogo",
+    "selectPdf": "Seleccionar archivo PDF",
+    "passwordForPdf": "Contraseña del PDF de {subject}",
+    "uploadFromFiles": "Subir resumen desde archivos",
+    "gmailPro": "Gmail Pro",
+    "syncGmailPro": "Sincronizar Gmail con Pro",
+    "menu": "Menú",
+    "userId": "User ID",
+    "confirmAction": "Confirmar acción",
+    "dismissNotification": "Descartar notificación"
+  },
   "greeting": {
     "morning": "Buenos días",
     "afternoon": "Buenas tardes",

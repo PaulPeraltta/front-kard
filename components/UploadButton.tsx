@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePlan } from "@/context/PlanContext";
 import { useProUpgrade } from "@/context/ProUpgradeContext";
+import { useT } from "@/context/LanguageContext";
 
 interface UploadButtonProps {
   onClick: () => void;
@@ -38,6 +39,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
   const router = useRouter();
   const { isFree } = usePlan();
   const showUpgrade = useProUpgrade();
+  const t = useT();
 
   useEffect(() => {
     if (!open) return;
@@ -69,8 +71,8 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
         <button
           onClick={handleSync}
           disabled={syncing}
-          aria-label={isFree ? "Gmail Pro" : syncDisabled ? "Conectar Gmail" : syncing ? "Sincronizando Gmail" : "Sincronizar Gmail"}
-          title={isFree ? "Gmail (Pro)" : syncDisabled ? "Conectar Gmail" : "Sincronizar Gmail"}
+          aria-label={isFree ? t("accessibility.gmailPro") : syncDisabled ? t("home.connectGmail") : syncing ? t("home.syncing") : t("home.syncGmail")}
+          title={isFree ? t("accessibility.gmailPro") : syncDisabled ? t("home.connectGmail") : t("home.syncGmail")}
           className="relative flex items-center justify-center w-12 h-12 rounded-2xl text-white bg-[#090957] hover:bg-[#0c0c7a] active:scale-95 transition-all shadow-[0_4px_20px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.08)] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <SyncIcon spin={syncing} />
@@ -115,7 +117,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
           </span>
           <button
             onClick={handleUpload}
-            aria-label="Subir resumen desde archivos"
+            aria-label={t("accessibility.uploadFromFiles")}
             tabIndex={open ? 0 : -1}
             className="w-12 h-12 rounded-2xl bg-[#090957] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-2 ring-white/25 active:scale-95 transition-transform flex-shrink-0"
           >
@@ -137,7 +139,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
           <button
             onClick={handleSync}
             disabled={syncing}
-            aria-label={isFree ? "Sincronizar Gmail con Pro" : syncDisabled ? "Conectar Gmail" : syncing ? "Sincronizando Gmail" : "Sincronizar con Gmail"}
+            aria-label={isFree ? t("accessibility.syncGmailPro") : syncDisabled ? t("home.connectGmail") : syncing ? t("home.syncing") : t("upload.syncGmail")}
             tabIndex={open ? 0 : -1}
             className="w-12 h-12 rounded-2xl bg-[#090957] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-2 ring-white/25 active:scale-95 transition-transform flex-shrink-0 disabled:opacity-60"
           >
@@ -149,7 +151,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
         <button
           onClick={() => setOpen(v => !v)}
           className="w-14 h-14 rounded-2xl bg-[#090957] hover:bg-[#0c0c7a] text-white flex items-center justify-center shadow-[0_4px_24px_rgba(0,0,0,0.4),0_0_0_1px_rgba(255,255,255,0.08)] active:scale-95 transition-all pointer-events-auto"
-          aria-label={open ? "Cerrar" : "Agregar"}
+          aria-label={open ? t("accessibility.close") : t("upload.title")}
           aria-expanded={open}
           aria-controls="quick-actions"
         >

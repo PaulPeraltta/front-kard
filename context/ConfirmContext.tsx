@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useCallback, ReactNode, useId } from "react";
 import { useDialog } from "@/hooks/useDialog";
+import { useT } from "@/context/LanguageContext";
 
 interface ConfirmOptions {
   title?: string;
@@ -58,6 +59,7 @@ function ConfirmModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const { title, message, confirmLabel = "Eliminar", cancelLabel = "Cancelar", danger = true } = options;
   const titleId = useId();
   const dialogRef = useDialog<HTMLDivElement>(onCancel);
@@ -98,7 +100,7 @@ function ConfirmModal({
         {/* Text */}
         <div>
           <h2 id={titleId} className={`text-slate-800 font-black text-lg leading-tight mb-1 ${title ? "" : "sr-only"}`}>
-            {title ?? "Confirmar acción"}
+            {title ?? t("accessibility.confirmAction")}
           </h2>
           <p className="text-slate-500 text-sm leading-relaxed">{message}</p>
         </div>

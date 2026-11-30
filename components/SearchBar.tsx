@@ -1,5 +1,6 @@
 // components/SearchBar.tsx
 import React from "react";
+import { useT } from "@/context/LanguageContext";
 
 interface SearchBarProps {
   userId: string;
@@ -10,9 +11,10 @@ interface SearchBarProps {
 }
 
 export default function SearchBar({ userId, setUserId, loading, uploading, onSearch }: SearchBarProps) {
+  const t = useT();
   return (
     <div className="flex flex-1 bg-white p-2 rounded-2xl shadow-sm border border-slate-200">
-      <label htmlFor="search-user-id" className="sr-only">User ID</label>
+      <label htmlFor="search-user-id" className="sr-only">{t("accessibility.userId")}</label>
       <input
         id="search-user-id"
         type="text"

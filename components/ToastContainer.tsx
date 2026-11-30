@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/context/LanguageContext";
 
 export interface Toast {
   id: string;
@@ -15,6 +16,7 @@ interface ToastItemProps {
 }
 
 function ToastItem({ toast, onDismiss }: ToastItemProps) {
+  const t = useT();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -67,9 +69,10 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
 
       <button
         onClick={() => { setVisible(false); setTimeout(() => onDismiss(toast.id), 350); }}
+        aria-label={t("accessibility.dismissNotification")}
         className="w-6 h-6 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all flex-shrink-0"
       >
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+        <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
           <path d="M18 6 6 18M6 6l12 12"/>
         </svg>
       </button>
