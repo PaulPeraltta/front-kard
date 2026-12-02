@@ -129,19 +129,19 @@ function ConsumptionRow({ c, showInstallmentCol }: { c: Consumption; showInstall
             {cleanDesc(c.description, c.installment)}
           </p>
           {isCredit && (
-            <span className="flex-shrink-0 text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-600">
+            <span className="flex-shrink-0 text-xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-600">
               Crédito
             </span>
           )}
         </div>
-        <p className="text-slate-400 text-[10px] truncate">{txDate}</p>
+        <p className="text-text-secondary text-xs truncate">{txDate}</p>
       </div>
 
       {/* Installment — fixed narrow column */}
       {showInstallmentCol && (
         <div className="w-12 flex-shrink-0 text-center">
           {c.installment ? (
-            <span className="text-xs font-black text-[#090957] bg-[#090957]/8 px-1.5 py-0.5 rounded-lg">
+            <span className="text-xs font-black text-navy bg-navy/8 px-1.5 py-0.5 rounded-lg">
               {c.installment}
             </span>
           ) : (
@@ -155,7 +155,7 @@ function ConsumptionRow({ c, showInstallmentCol }: { c: Consumption; showInstall
         <p className={`font-black text-xs sm:text-sm leading-tight ${isCredit ? "text-emerald-600" : "text-slate-800"}`}>
           {fmt(c.amount, c.currency)}
         </p>
-        <p className="text-slate-400 text-[10px]">{c.currency}</p>
+        <p className="text-text-secondary text-xs">{c.currency}</p>
       </div>
 
     </li>
@@ -170,17 +170,17 @@ function ConsumptionPaywallCTA({ hiddenCount }: { hiddenCount: number }) {
     <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100">
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center gap-1.5">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="2.5" strokeLinecap="round">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-navy" strokeWidth="2.5" strokeLinecap="round">
             <rect x="3" y="11" width="18" height="11" rx="2"/>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
-          <span className="text-[9px] font-black uppercase tracking-widest text-[#090957]/50">{t("paywall.proOnly")}</span>
+          <span className="text-xs font-black uppercase tracking-widest text-navy/50">{t("paywall.proOnly")}</span>
         </div>
-        <span className="text-xs font-bold text-slate-400">{t("paywall.moreHidden", { n: hiddenCount })}</span>
+        <span className="text-xs font-bold text-text-secondary">{t("paywall.moreHidden", { n: hiddenCount })}</span>
       </div>
       <button
         onClick={() => showUpgrade("plans.proF1")}
-        className="px-4 py-1.5 bg-[#090957] text-white text-xs font-black rounded-xl hover:bg-[#0c0c7a] transition-colors"
+        className="px-4 py-1.5 bg-navy text-white text-xs font-black rounded-xl hover:bg-navy-2 transition-colors"
       >
         {t("paywall.upgradeCta")} →
       </button>
@@ -227,10 +227,10 @@ function ConsumptionBox({
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
       {/* Header */}
       <div ref={headerRef} className={`flex items-center justify-between px-4 pt-4 pb-3 ${accentColor ?? ""}`}>
-        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">{label}</p>
+        <p className="text-xs font-black uppercase tracking-widest text-text-secondary">{label}</p>
         {total !== null && currency && (
           <div className="flex items-baseline gap-1">
-            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Total</span>
+            <span className="text-xs font-black uppercase tracking-widest text-text-secondary">Total</span>
             <p className="text-base sm:text-xl font-black text-slate-800">{fmt(total, currency)}</p>
           </div>
         )}
@@ -239,9 +239,9 @@ function ConsumptionBox({
       {/* Column headers */}
       <div className="flex items-center gap-2 px-4 pb-1.5 border-b border-slate-100">
         <div className="hidden sm:block w-8 flex-shrink-0" />
-        <p className="flex-1 text-[9px] font-black uppercase tracking-widest text-slate-300">{t("card.colDescription")}</p>
-        {hasInstallments && <p className="w-12 flex-shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-300 text-center">{t("card.colInstallment")}</p>}
-        <p className="w-24 flex-shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-300 text-right">{t("card.colTotal")}</p>
+        <p className="flex-1 text-xs font-black uppercase tracking-widest text-text-secondary">{t("card.colDescription")}</p>
+        {hasInstallments && <p className="w-12 flex-shrink-0 text-xs font-black uppercase tracking-widest text-text-secondary text-center">{t("card.colInstallment")}</p>}
+        <p className="w-24 flex-shrink-0 text-xs font-black uppercase tracking-widest text-text-secondary text-right">{t("card.colTotal")}</p>
       </div>
 
       {/* Rows */}
@@ -261,7 +261,7 @@ function ConsumptionBox({
       {!isPaywalled && items.length > defaultCount && (
         <button
           onClick={toggle}
-          className="w-full flex items-center justify-center gap-1.5 py-3.5 text-xs font-bold text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors duration-150 border-t border-slate-100"
+          className="w-full flex items-center justify-center gap-1.5 py-3.5 text-xs font-bold text-text-secondary hover:text-slate-700 hover:bg-slate-50 transition-colors duration-150 border-t border-slate-100"
         >
           {expanded ? (
             <>
@@ -290,8 +290,8 @@ function ImpuestoPaisBox({ items }: { items: Consumption[] }) {
   const total = sumAmounts(items);
 
   const GlobeIcon = () => (
-    <div className="w-10 h-10 rounded-2xl bg-[#5ce1e6]/10 flex items-center justify-center flex-shrink-0">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5ce1e6" strokeWidth="2" strokeLinecap="round">
+    <div className="w-10 h-10 rounded-2xl bg-cyan/10 flex items-center justify-center flex-shrink-0">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-cyan" strokeWidth="2" strokeLinecap="round">
         <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
         <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
       </svg>
@@ -301,13 +301,13 @@ function ImpuestoPaisBox({ items }: { items: Consumption[] }) {
   if (!isPro) {
     const blurLevels = [3, 6, 9];
     return (
-      <div className="bg-[#090957] rounded-3xl overflow-hidden shadow-lg shadow-[#090957]/15">
+      <div className="bg-navy rounded-3xl overflow-hidden shadow-lg shadow-navy/15">
         {/* Teaser header */}
         <div className="px-5 pt-5 pb-4 flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <p className="text-[9px] font-black uppercase tracking-widest text-white/50">Impuesto PAIS</p>
-              <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#5ce1e6]/20 text-[#5ce1e6]">
+              <p className="text-xs font-black uppercase tracking-widest text-text-secondary-navy">Impuesto PAIS</p>
+              <span className="text-xs font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-cyan/20 text-cyan">
                 Recuperable
               </span>
             </div>
@@ -324,21 +324,21 @@ function ImpuestoPaisBox({ items }: { items: Consumption[] }) {
               <div key={c.id} className="flex items-center gap-4 px-5 py-3 pointer-events-none select-none" style={{ filter: `blur(${blurLevels[i] ?? 9}px)` }}>
                 <div className="flex-1 min-w-0">
                   <p className="text-white/80 font-bold text-sm truncate">{c.description}</p>
-                  <p className="text-white/35 text-xs mt-0.5">{txDate}</p>
+                  <p className="text-text-secondary-navy text-xs mt-0.5">{txDate}</p>
                 </div>
-                <p className="text-[#5ce1e6] font-black text-sm flex-shrink-0">{fmt(c.amount, c.currency)}</p>
+                <p className="text-cyan font-black text-sm flex-shrink-0">{fmt(c.amount, c.currency)}</p>
               </div>
             );
           })}
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#090957]/40 to-[#090957]/95 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-navy/40 to-navy/95 pointer-events-none" />
         </div>
 
         {/* CTA */}
         <div className="flex flex-col items-center gap-2 px-5 pt-3 pb-5">
-          <p className="text-white/50 text-xs text-center">{t("paywall.unlockExact")}</p>
+          <p className="text-text-secondary-navy text-xs text-center">{t("paywall.unlockExact")}</p>
           <button
             onClick={() => showUpgrade("plans.proF1")}
-            className="px-5 py-2 bg-[#5ce1e6] text-[#090957] text-xs font-black rounded-xl hover:bg-[#4dd4d9] transition-colors"
+            className="px-5 py-2 bg-cyan text-navy text-xs font-black rounded-xl hover:bg-cyan-hover transition-colors"
           >
             {t("paywall.upgradeCta")} →
           </button>
@@ -348,18 +348,18 @@ function ImpuestoPaisBox({ items }: { items: Consumption[] }) {
   }
 
   return (
-    <div className="bg-[#090957] rounded-3xl overflow-hidden shadow-lg shadow-[#090957]/15">
+    <div className="bg-navy rounded-3xl overflow-hidden shadow-lg shadow-navy/15">
       {/* Header */}
       <div className="px-5 pt-5 pb-4 flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <p className="text-[9px] font-black uppercase tracking-widest text-white/50">Impuesto PAIS</p>
-            <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#5ce1e6]/20 text-[#5ce1e6]">
+            <p className="text-xs font-black uppercase tracking-widest text-text-secondary-navy">Impuesto PAIS</p>
+            <span className="text-xs font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-cyan/20 text-cyan">
               Recuperable
             </span>
           </div>
           <p className="text-white font-black text-xl leading-tight">{fmt(total, "ARS")}</p>
-          <p className="text-white/40 text-[10px] mt-1">También aparece como DB.RG 5617 30%</p>
+          <p className="text-text-secondary-navy text-xs mt-1">También aparece como DB.RG 5617 30%</p>
         </div>
         <GlobeIcon />
       </div>
@@ -372,9 +372,9 @@ function ImpuestoPaisBox({ items }: { items: Consumption[] }) {
             <div key={c.id} className="flex items-center gap-4 px-5 py-3">
               <div className="flex-1 min-w-0">
                 <p className="text-white/80 font-bold text-sm truncate">{c.description}</p>
-                <p className="text-white/35 text-xs mt-0.5">{txDate}</p>
+                <p className="text-text-secondary-navy text-xs mt-0.5">{txDate}</p>
               </div>
-              <p className="text-[#5ce1e6] font-black text-sm flex-shrink-0">{fmt(c.amount, c.currency)}</p>
+              <p className="text-cyan font-black text-sm flex-shrink-0">{fmt(c.amount, c.currency)}</p>
             </div>
           );
         })}
@@ -395,14 +395,14 @@ function ChargesBox({ items }: { items: Consumption[] }) {
         className="w-full flex items-center justify-between px-5 py-4 hover:bg-slate-50/60 transition-colors"
       >
         <div>
-          <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">{t("card.charges")}</p>
+          <p className="text-xs font-black uppercase tracking-widest text-text-secondary">{t("card.charges")}</p>
           {hasCredits && (
-            <p className="text-[9px] text-emerald-600 font-bold mt-0.5">Incluye deducciones</p>
+            <p className="text-xs text-emerald-600 font-bold mt-0.5">Incluye deducciones</p>
           )}
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Neto</span>
+            <span className="text-xs font-black uppercase tracking-widest text-text-secondary">Neto</span>
             <p className={`text-xl font-black ${total <= 0 ? "text-emerald-600" : "text-slate-700"}`}>{fmt(total, "ARS")}</p>
           </div>
           <svg
@@ -466,15 +466,15 @@ function SortBar({ value, onChange }: { value: SortKey; onChange: (k: SortKey) =
   ];
   return (
     <div className="flex items-center gap-1.5">
-      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 mr-1">{t("card.sortLabel")}</span>
+      <span className="text-xs font-black uppercase tracking-widest text-text-secondary mr-1">{t("card.sortLabel")}</span>
       {opts.map(o => (
         <button
           key={o.key}
           onClick={() => onChange(o.key)}
-          className={`px-3 py-1.5 rounded-xl text-[11px] font-black transition-all ${
+          className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
             value === o.key
-              ? "bg-[#090957] text-white"
-              : "bg-white border border-slate-200 text-slate-500 hover:border-[#090957]/30 hover:text-[#090957]"
+              ? "bg-navy text-white"
+              : "bg-white border border-slate-200 text-slate-500 hover:border-navy/30 hover:text-navy"
           }`}
         >
           {t(o.labelKey)}
@@ -526,6 +526,7 @@ function calcInterest(tna: number, balance: number) {
 function InterestCalculatorModal({ tna, amountDue, currency, onClose }: {
   tna: string; amountDue: string; currency: string; onClose: () => void;
 }) {
+  const t = useT();
   const tnaNum = parseFloat(tna);
   const [balance, setBalance] = useState((parseFloat(amountDue) || 0).toFixed(2));
   const balNum = parseFloat(balance) || 0;
@@ -540,18 +541,18 @@ function InterestCalculatorModal({ tna, amountDue, currency, onClose }: {
         {/* Header */}
         <div className="flex items-center justify-between px-7 pt-7 pb-5">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#090957]/8 flex items-center justify-center flex-shrink-0">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="2" strokeLinecap="round">
+            <div className="w-9 h-9 rounded-xl bg-navy/8 flex items-center justify-center flex-shrink-0">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-navy" strokeWidth="2" strokeLinecap="round">
                 <rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/>
                 <line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/>
               </svg>
             </div>
             <div>
-              <h2 className="text-[#090957] font-black text-lg leading-none">Calculadora</h2>
-              <p className="text-slate-400 text-xs mt-0.5">TNA {tnaNum}% · 30 días</p>
+              <h2 className="text-navy font-black text-lg leading-none">Calculadora</h2>
+              <p className="text-text-secondary text-xs mt-0.5">TNA {tnaNum}% · 30 días</p>
             </div>
           </div>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 transition-all">✕</button>
+          <button onClick={onClose} aria-label={t("accessibility.closeDialog")} className="w-8 h-8 flex items-center justify-center rounded-full text-text-secondary hover:bg-slate-100 transition-all">✕</button>
         </div>
 
         <div className="h-px bg-slate-100 mx-7" />
@@ -559,16 +560,16 @@ function InterestCalculatorModal({ tna, amountDue, currency, onClose }: {
         <div className="px-7 py-6 space-y-4">
           {/* Input */}
           <div>
-            <label className="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">
+            <label className="block text-xs font-black uppercase tracking-widest text-text-secondary mb-2">
               Saldo que no vas a pagar
             </label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-black text-sm">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-secondary font-black text-sm">$</span>
               <input
                 type="number"
                 value={balance}
                 onChange={e => setBalance(e.target.value)}
-                className="w-full pl-8 pr-4 py-3 rounded-2xl border border-slate-200 text-slate-800 font-black text-sm focus:outline-none focus:ring-2 focus:ring-[#090957]/20 focus:border-[#090957] transition-all"
+                className="w-full pl-8 pr-4 py-3 rounded-2xl border border-slate-200 text-slate-800 font-black text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
               />
             </div>
           </div>
@@ -580,30 +581,30 @@ function InterestCalculatorModal({ tna, amountDue, currency, onClose }: {
                 <div className="flex justify-between items-center py-2.5 px-4 bg-slate-50 rounded-2xl">
                   <div>
                     <p className="text-xs font-bold text-slate-600">Interés mensual</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">TNA {tnaNum}% ÷ 365 × 30 días</p>
+                    <p className="text-xs text-text-secondary mt-0.5">TNA {tnaNum}% ÷ 365 × 30 días</p>
                   </div>
                   <p className="text-sm font-black text-slate-800">{fmt(interest, currency)}</p>
                 </div>
                 <div className="flex justify-between items-center py-2.5 px-4 bg-slate-50 rounded-2xl">
                   <div>
                     <p className="text-xs font-bold text-slate-600">IVA sobre interés</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">21% sobre el interés</p>
+                    <p className="text-xs text-text-secondary mt-0.5">21% sobre el interés</p>
                   </div>
                   <p className="text-sm font-black text-slate-800">{fmt(iva, currency)}</p>
                 </div>
               </div>
 
               {/* Result */}
-              <div className="rounded-2xl bg-[#090957]/5 border border-[#090957]/10 px-4 py-4">
+              <div className="rounded-2xl bg-navy/5 border border-navy/10 px-4 py-4">
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Este mes, por no pagar{" "}
                   <span className="font-black text-slate-800">{fmt(balNum, currency)}</span>, vas a pagar{" "}
-                  <span className="font-black text-[#090957]">{fmt(interest, currency)}</span> de intereses +{" "}
-                  <span className="font-black text-[#090957]">{fmt(iva, currency)}</span> de IVA en tu próximo resumen.
+                  <span className="font-black text-navy">{fmt(interest, currency)}</span> de intereses +{" "}
+                  <span className="font-black text-navy">{fmt(iva, currency)}</span> de IVA en tu próximo resumen.
                 </p>
-                <div className="flex items-baseline gap-1.5 mt-3 pt-3 border-t border-[#090957]/10">
-                  <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Total adicional</span>
-                  <span className="text-xl font-black text-[#090957]">{fmt(total, currency)}</span>
+                <div className="flex items-baseline gap-1.5 mt-3 pt-3 border-t border-navy/10">
+                  <span className="text-xs font-black uppercase tracking-widest text-text-secondary">Total adicional</span>
+                  <span className="text-xl font-black text-navy">{fmt(total, currency)}</span>
                 </div>
               </div>
             </>
@@ -617,7 +618,7 @@ function InterestCalculatorModal({ tna, amountDue, currency, onClose }: {
 function InfoRow({ label, value, large }: { label: string; value: string; large?: boolean }) {
   return (
     <div>
-      <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{label}</p>
+      <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-0.5">{label}</p>
       <p className={`font-black text-slate-800 leading-tight ${large ? "text-2xl" : "text-sm"}`}>{value}</p>
     </div>
   );
@@ -670,7 +671,7 @@ export default function CardDetailPage() {
 
   if (!session) return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50">
-      <p className="text-slate-400">{t("card.loginRequired")}</p>
+      <p className="text-text-secondary">{t("card.loginRequired")}</p>
     </div>
   );
 
@@ -678,7 +679,7 @@ export default function CardDetailPage() {
     <div className="min-h-screen bg-slate-50">
       <AppHeader />
       <div className="flex items-center justify-center py-40">
-        <div className="w-10 h-10 border-4 border-[#090957] border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-navy border-t-transparent rounded-full animate-spin" />
       </div>
     </div>
   );
@@ -687,8 +688,8 @@ export default function CardDetailPage() {
     <div className="min-h-screen bg-slate-50">
       <AppHeader />
       <div className="flex flex-col items-center justify-center py-40 text-center px-6">
-        <p className="text-slate-400 font-bold mb-4">{t("card.notFound")}</p>
-        <button onClick={() => router.back()} className="text-[#090957] font-black hover:underline text-sm">← {t("card.back")}</button>
+        <p className="text-text-secondary font-bold mb-4">{t("card.notFound")}</p>
+        <button onClick={() => router.back()} className="text-navy font-black hover:underline text-sm">← {t("card.back")}</button>
       </div>
     </div>
   );
@@ -696,6 +697,7 @@ export default function CardDetailPage() {
   const base      = cardGroup[0];
   const theme     = getBankTheme(base.bank_name);
   const conMinimo = cardGroup.find(t => t.minimum_payment && parseFloat(t.minimum_payment) > 0) ?? base;
+  const isFullyPaid = cardGroup.every(statement => statement.payment_status === "FULLY_PAID");
 
   const handleMarkPaid = async (newStatus: "FULLY_PAID" | "MINIMUM_PAID" | "PENDING") => {
     setMarkingPaid(true);
@@ -747,7 +749,7 @@ export default function CardDetailPage() {
         {/* Back */}
         <button
           onClick={() => router.back()}
-          className="inline-flex items-center gap-1 text-slate-400 hover:text-slate-700 text-xs font-bold transition-colors"
+          className="inline-flex items-center gap-1 text-text-secondary hover:text-slate-700 text-xs font-bold transition-colors"
         >
           <svg width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
             <path d="m15 18-6-6 6-6"/>
@@ -762,12 +764,12 @@ export default function CardDetailPage() {
           const totalPais = impuestoPais.reduce((s, c) => s + (typeof c.amount === "string" ? parseFloat(c.amount) : c.amount), 0);
           if (!hasUSD || impuestoPais.length === 0) return null;
           return (
-            <div className="relative rounded-2xl bg-[#090957] px-3 py-2.5 sm:px-6 sm:py-5 overflow-hidden shadow-xl shadow-[#090957]/20">
-              <div className="absolute inset-0 bg-gradient-to-br from-[#090957] to-[#1a1a8c] pointer-events-none" />
-              <div className="absolute -top-8 -right-8 w-36 h-36 rounded-full bg-[#5ce1e6]/10 blur-2xl pointer-events-none" />
+            <div className="relative rounded-2xl bg-navy px-3 py-2.5 sm:px-6 sm:py-5 overflow-hidden shadow-xl shadow-navy/20">
+              <div className="absolute inset-0 bg-gradient-to-br from-navy to-navy-3 pointer-events-none" />
+              <div className="absolute -top-8 -right-8 w-36 h-36 rounded-full bg-cyan/10 blur-2xl pointer-events-none" />
               <div className="relative flex items-center gap-3">
-                <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#5ce1e6]/15 flex items-center justify-center flex-shrink-0">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5ce1e6" strokeWidth="2.5" strokeLinecap="round">
+                <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-cyan/15 flex items-center justify-center flex-shrink-0">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-cyan" strokeWidth="2.5" strokeLinecap="round">
                     <circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>
                   </svg>
                 </div>
@@ -775,17 +777,17 @@ export default function CardDetailPage() {
                   {isPro ? (
                     <>
                       <p className="text-white font-black text-xs sm:text-sm leading-tight truncate sm:whitespace-normal">{t("card.impuestoPaisTitle")}</p>
-                      <p className="hidden sm:block text-white/60 text-xs mt-1 leading-relaxed">
+                      <p className="hidden sm:block text-text-secondary-navy text-xs mt-1 leading-relaxed">
                         {t("card.impuestoPaisBody", { amount: fmt(totalPais, "ARS") })}
                       </p>
-                      <p className="sm:hidden text-[#5ce1e6] font-black text-xs mt-0.5">{fmt(totalPais, "ARS")} a descontar</p>
+                      <p className="sm:hidden text-cyan font-black text-xs mt-0.5">{fmt(totalPais, "ARS")} a descontar</p>
                     </>
                   ) : (
                     <>
                       <p className="text-white font-black text-xs sm:text-sm leading-tight">{t("paywall.impuestoPaisTeaser")}</p>
                       <button
                         onClick={() => showUpgrade("plans.proF1")}
-                        className="mt-1.5 text-[#5ce1e6] text-[10px] font-black hover:underline"
+                        className="mt-1.5 text-cyan text-xs font-black hover:underline"
                       >
                         {t("paywall.unlockExact")} →
                       </button>
@@ -829,7 +831,7 @@ export default function CardDetailPage() {
                     : `•••• •••• •••• ${base.last_four_digits}`}
                 </p>
                 {base.payment_alias && (
-                  <p className="text-white/45 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest mt-0.5 truncate">
+                  <p className="text-text-secondary-navy text-xs font-bold uppercase tracking-widest mt-0.5 truncate">
                     {base.payment_alias}
                   </p>
                 )}
@@ -845,7 +847,7 @@ export default function CardDetailPage() {
               <BankLogo bankName={base.bank_name} size={36} />
               <div>
                 <p className="text-slate-800 font-black text-lg leading-tight">{base.bank_name}</p>
-                <p className="text-slate-400 text-xs font-bold">{base.card_franchise}</p>
+                <p className="text-text-secondary text-xs font-bold">{base.card_franchise}</p>
               </div>
             </div>
 
@@ -870,7 +872,7 @@ export default function CardDetailPage() {
                 }
               />
 
-              {base.interest_rate_tna && parseFloat(base.interest_rate_tna) > 0 && (() => {
+              {!isFullyPaid && base.interest_rate_tna && parseFloat(base.interest_rate_tna) > 0 && (() => {
                 const arsStmt = cardGroup.find(s => s.currency === "ARS") ?? base;
                 const { total } = calcInterest(parseFloat(base.interest_rate_tna), parseFloat(arsStmt.amount_due) || 0);
                 return (
@@ -878,22 +880,22 @@ export default function CardDetailPage() {
                     onClick={() => setShowCalcModal(true)}
                     className="text-left group"
                   >
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{t("card.ifNotPaid")}</p>
+                    <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-0.5">{t("card.ifNotPaid")}</p>
                     <p className="text-sm font-black text-red-500 leading-tight group-hover:text-red-600 transition-colors">
                       +{fmt(total, arsStmt.currency)}
                     </p>
-                    <p className="text-[9px] text-slate-400 mt-0.5 font-semibold group-hover:text-[#090957] transition-colors">{t("card.calculate")}</p>
+                    <p className="text-xs text-text-secondary mt-0.5 font-semibold group-hover:text-navy transition-colors">{t("card.calculate")}</p>
                   </button>
                 );
               })()}
 
               <div>
-                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{t("card.dueDate")}</p>
+                <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-0.5">{t("card.dueDate")}</p>
                 <p className="font-black text-slate-800 text-sm leading-tight">{fmtDate(base.due_date)}</p>
                 {base.payment_status === "PENDING" && (() => {
                   const b = getUrgencyBadge(base.due_date);
                   return (
-                    <span className={`inline-block text-[9px] font-black px-2.5 py-1 rounded-full mt-1.5 ${b.cls}`}>
+                    <span className={`inline-block text-xs font-black px-2.5 py-1 rounded-full mt-1.5 ${b.cls}`}>
                       {t(b.labelKey, b.vars)}
                     </span>
                   );
@@ -917,7 +919,7 @@ export default function CardDetailPage() {
             {/* Payment status */}
             {base.payment_status === "PENDING" ? (
               <div>
-                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">
+                <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-2">
                   {t("markPaid.question")}
                 </p>
                 <div className="flex gap-2">
@@ -988,7 +990,7 @@ export default function CardDetailPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => openExternal(getPaymentLink(base.bank_name))}
-                className="flex-1 bg-[#090957] hover:bg-[#0c0c7a] text-white py-3 rounded-2xl font-black text-sm shadow-lg shadow-[#090957]/25 active:scale-[0.98] transition-all"
+                className="flex-1 bg-navy hover:bg-navy-2 text-white py-3 rounded-2xl font-black text-sm shadow-lg shadow-navy/25 active:scale-[0.98] transition-all"
               >
                 {t("card.payAt", { bank: base.bank_name })} →
               </button>
@@ -1009,9 +1011,10 @@ export default function CardDetailPage() {
                   router.push("/");
                 }}
                 title={t("card.delete")}
+                aria-label={t("card.delete")}
                 className="w-11 h-11 flex items-center justify-center rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white transition-all shadow-md shadow-red-600/30 flex-shrink-0"
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <polyline points="3 6 5 6 21 6"/>
                   <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
                   <path d="M10 11v6"/><path d="M14 11v6"/>
@@ -1025,15 +1028,15 @@ export default function CardDetailPage() {
         {/* ── Consumos ── */}
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
-            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t("card.consumptions")}</p>
+            <p className="text-xs font-black uppercase tracking-widest text-text-secondary">{t("card.consumptions")}</p>
             {consumptions.length > 0 && (
-              <p className="text-[10px] font-black text-slate-400">{t("card.movements", { n: consumptions.length })}</p>
+              <p className="text-xs font-black text-text-secondary">{t("card.movements", { n: consumptions.length })}</p>
             )}
           </div>
 
           {loadingConsumptions ? (
             <div className="bg-white rounded-3xl border border-slate-100 shadow-sm flex justify-center py-12">
-              <div className="w-7 h-7 border-2 border-[#090957] border-t-transparent rounded-full animate-spin" />
+              <div className="w-7 h-7 border-2 border-navy border-t-transparent rounded-full animate-spin" />
             </div>
           ) : consumptions.length === 0 ? (
             <div className="bg-white rounded-3xl border border-slate-100 shadow-sm flex flex-col items-center justify-center py-16 px-6 text-center">
@@ -1046,8 +1049,8 @@ export default function CardDetailPage() {
                   <polyline points="10 9 9 9 8 9"/>
                 </svg>
               </div>
-              <p className="text-slate-400 font-bold text-sm">{t("card.noConsumptions")}</p>
-              <p className="text-slate-300 text-xs mt-1 max-w-xs">
+              <p className="text-text-secondary font-bold text-sm">{t("card.noConsumptions")}</p>
+              <p className="text-text-secondary text-xs mt-1 max-w-xs">
                 {t("card.noConsumptionsBody")}
               </p>
             </div>

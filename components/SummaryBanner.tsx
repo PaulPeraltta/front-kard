@@ -15,7 +15,7 @@ const formatTotal = (amount: number, currency: string) =>
   }).format(amount)}`;
 
 // Accent color per currency slot (cycles for exotic currencies)
-const SLOT_COLORS = ["#5ce1e6", "#8c52ff", "#FBC83A", "#ffffff"];
+const SLOT_COLORS = ["var(--color-cyan)", "#8c52ff", "#FBC83A", "#ffffff"];
 
 export default function SummaryBanner({ totals, count }: SummaryBannerProps) {
   const entries = Object.entries(totals);
@@ -23,17 +23,17 @@ export default function SummaryBanner({ totals, count }: SummaryBannerProps) {
   return (
     <div className="relative rounded-[1.75rem] overflow-hidden shadow-2xl">
       {/* Background */}
-      <div className="absolute inset-0 bg-[#090957]" />
-      <div className="absolute inset-0 bg-gradient-to-br from-[#8c52ff]/30 via-transparent to-[#5ce1e6]/20" />
+      <div className="absolute inset-0 bg-navy" />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#8c52ff]/30 via-transparent to-cyan/20" />
       {/* Decorative blobs */}
       <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#8c52ff]/20 blur-3xl" />
-      <div className="absolute -bottom-12 -left-12 w-44 h-44 rounded-full bg-[#5ce1e6]/15 blur-2xl" />
+      <div className="absolute -bottom-12 -left-12 w-44 h-44 rounded-full bg-cyan/15 blur-2xl" />
 
       <div className="relative px-8 py-7">
         {/* Top row */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <p className="text-[#5ce1e6] text-[10px] font-black uppercase tracking-widest mb-1">
+            <p className="text-cyan text-xs font-black uppercase tracking-widest mb-1">
               Resumen de billetera
             </p>
             <h2 className="text-white text-2xl font-black leading-none">
@@ -64,7 +64,7 @@ export default function SummaryBanner({ totals, count }: SummaryBannerProps) {
                     className="w-2 h-2 rounded-full flex-shrink-0"
                     style={{ backgroundColor: accent }}
                   />
-                  <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: accent }}>
+                  <p className="text-xs font-black uppercase tracking-widest" style={{ color: accent }}>
                     {currency}
                   </p>
                 </div>

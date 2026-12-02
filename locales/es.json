@@ -7,6 +7,19 @@
     "profile": "Perfil",
     "logout": "Cerrar sesión"
   },
+  "accessibility": {
+    "close": "Cerrar",
+    "closeDialog": "Cerrar diálogo",
+    "selectPdf": "Seleccionar archivo PDF",
+    "passwordForPdf": "Contraseña del PDF de {subject}",
+    "uploadFromFiles": "Subir resumen desde archivos",
+    "gmailPro": "Gmail Pro",
+    "syncGmailPro": "Sincronizar Gmail con Pro",
+    "menu": "Menú",
+    "userId": "User ID",
+    "confirmAction": "Confirmar acción",
+    "dismissNotification": "Descartar notificación"
+  },
   "greeting": {
     "morning": "Buenos días",
     "afternoon": "Buenas tardes",
@@ -147,6 +160,8 @@
     "freePlan": "Plan gratuito",
     "dniLabel": "DNI",
     "dniPlaceholder": "Sin puntos ni espacios",
+    "dniNewPlaceholder": "Ingresá tu nuevo DNI (sin puntos ni espacios)",
+    "dniCurrent": "Actual: {value}",
     "dniHint": "Se usa para desencriptar resúmenes bancarios protegidos con contraseña.",
     "dniNotSet": "Sin configurar",
     "nameLabel": "Nombre",
@@ -172,6 +187,9 @@
     "extracting": "Extrayendo datos del resumen",
     "cancel": "Cancelar",
     "pdfOnly": "Solo se aceptan archivos PDF.",
+    "invalidPdf": "El archivo no es un PDF válido.",
+    "fileTooLarge": "El archivo supera el tamaño máximo de 5 MB.",
+    "dailyQuotaExceeded": "Alcanzaste el límite diario de carga de resúmenes. Probá de nuevo mañana.",
     "pdfError": "Error al procesar el PDF.",
     "syncImportedOne": "1 resumen importado correctamente.",
     "syncImportedMany": "{n} resúmenes importados correctamente.",
@@ -263,6 +281,34 @@
     "statusMinimum": "Pago mínimo",
     "paidOn": "Pagado el {date}",
     "dueDate": "Vencía el {date}"
+  },
+  "auth": {
+    "invalidCredentials": "Email o contraseña incorrectos.",
+    "verifyEmailBeforeLogin": "Verificá tu email antes de iniciar sesión.",
+    "resendVerification": "Reenviar email de verificación",
+    "resendingVerification": "Reenviando...",
+    "resendSuccess": "Si la cuenta existe y necesita verificación, recibirás un nuevo enlace por email.",
+    "resendError": "No se pudo reenviar el email de verificación.",
+    "resendEmailPrompt": "¿Necesitás un nuevo enlace? Ingresá tu email:",
+    "resendEmailLabel": "Email",
+    "resendEmailPlaceholder": "hola@ejemplo.com",
+    "verifyExpiredFallback": "El enlace de verificación venció. Solicitá un nuevo enlace."
+  },
+  "rateLimit": {
+    "oneMinute": "Demasiados intentos, probá de nuevo en 1 minuto.",
+    "manyMinutes": "Demasiados intentos, probá de nuevo en {n} minutos.",
+    "fewMinutes": "Demasiados intentos, probá de nuevo en unos minutos."
+  },
+  "gmailCallback": {
+    "connecting": "Conectando Gmail…",
+    "connected": "¡Gmail conectado!",
+    "denied": "El acceso fue denegado.",
+    "invalidParams": "Parámetros inválidos.",
+    "sessionRequired": "Iniciá sesión para conectar Gmail.",
+    "expiredOrInvalid": "El enlace de conexión venció o no es válido, intentá conectar Gmail de nuevo.",
+    "error": "Error al conectar Gmail.",
+    "redirecting": "Redirigiendo al perfil…",
+    "waitMoment": "Un momento…"
   },
   "common": {
     "loading": "Cargando...",

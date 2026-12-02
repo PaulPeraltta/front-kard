@@ -82,7 +82,7 @@ export default function PriorityCard({ tarjetas }: PriorityCardProps) {
                 : `•••• •••• •••• ${base.last_four_digits}`}
             </p>
             {base.payment_alias && (
-              <p className="text-white/40 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest mt-0.5 truncate">
+              <p className="text-text-secondary-navy text-xs font-bold uppercase tracking-widest mt-0.5 truncate">
                 {base.payment_alias}
               </p>
             )}
@@ -95,16 +95,16 @@ export default function PriorityCard({ tarjetas }: PriorityCardProps) {
 
         {/* Bank + urgency */}
         <div>
-          <span className={`inline-block text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full mb-3 ${urgencyBadge.cls}`}>
+          <span className={`inline-block text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full mb-3 ${urgencyBadge.cls}`}>
             {t(urgencyBadge.labelKey, urgencyBadge.vars)}
           </span>
           <p className="text-slate-800 font-black text-xl sm:text-2xl leading-tight">{base.bank_name}</p>
-          <p className="text-slate-400 text-sm font-bold mt-0.5">{base.card_franchise}</p>
+          <p className="text-text-secondary text-sm font-bold mt-0.5">{base.card_franchise}</p>
         </div>
 
         {/* Amount */}
         <div>
-          <p className="text-slate-400 text-[9px] font-black uppercase tracking-widest mb-1">{t("card.totalDue")}</p>
+          <p className="text-text-secondary text-xs font-black uppercase tracking-widest mb-1">{t("card.totalDue")}</p>
           <div className="space-y-0.5">
             {tarjetas.map(t => (
               <p key={t.id} className="text-slate-800 font-black text-2xl sm:text-3xl leading-tight">
@@ -117,13 +117,13 @@ export default function PriorityCard({ tarjetas }: PriorityCardProps) {
         {/* Dates */}
         <div className="flex gap-6">
           <div>
-            <p className="text-slate-400 text-[9px] font-black uppercase tracking-widest mb-0.5">{t("card.dueDate")}</p>
+            <p className="text-text-secondary text-xs font-black uppercase tracking-widest mb-0.5">{t("card.dueDate")}</p>
             <p className="text-slate-700 font-bold text-sm">{dueLabel}</p>
           </div>
           <div>
-            <p className="text-slate-400 text-[9px] font-black uppercase tracking-widest mb-0.5">{t("card.nextClosing")}</p>
+            <p className="text-text-secondary text-xs font-black uppercase tracking-widest mb-0.5">{t("card.nextClosing")}</p>
             <p className="text-slate-500 font-bold text-sm">
-              {!nextClosingIsReal && <span className="text-slate-300 mr-0.5">~</span>}
+              {!nextClosingIsReal && <span className="text-text-secondary mr-0.5">~</span>}
               {nextClosingLabel}
             </p>
           </div>
@@ -139,7 +139,7 @@ export default function PriorityCard({ tarjetas }: PriorityCardProps) {
           </button>
           <button
             onClick={() => openExternal(getPaymentLink(base.bank_name))}
-            className="flex-1 py-2.5 text-sm font-black text-white bg-[#090957] hover:bg-[#0c0c7a] rounded-2xl transition-all shadow-lg shadow-[#090957]/25 active:scale-[0.98]"
+            className="flex-1 py-2.5 text-sm font-black text-white bg-navy hover:bg-navy-2 rounded-2xl transition-all shadow-lg shadow-navy/25 active:scale-[0.98]"
           >
             {t("statementCard.pay")} →
           </button>

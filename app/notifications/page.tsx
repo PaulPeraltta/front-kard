@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import { fmtDateObj } from "@/utils/formatDate";
 import { apiFetch } from "@/utils/apiFetch";
+import { useT } from "@/context/LanguageContext";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -35,6 +36,7 @@ function formatDate(iso: string): string {
 export default function NotificationsPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const t = useT();
   const [tab, setTab] = useState<"notificaciones" | "pendientes">("notificaciones");
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -127,13 +129,13 @@ export default function NotificationsPage() {
                 onClick={() => setTab(t)}
                 className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-black transition-all ${
                   tab === t
-                    ? "bg-[#090957] text-white shadow"
+                    ? "bg-navy text-white shadow"
                     : "text-slate-500 hover:text-slate-700"
                 }`}
               >
                 {t === "notificaciones" ? "Notificaciones" : "Pendientes"}
                 {badge > 0 && (
-                  <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none ${
+                  <span className={`text-xs font-black px-1.5 py-0.5 rounded-full leading-none ${
                     tab === t ? "bg-white/20 text-white" : "bg-red-100 text-red-600"
                   }`}>
                     {badge}
@@ -147,7 +149,7 @@ export default function NotificationsPage() {
         {/* List */}
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <svg className="animate-spin w-6 h-6 text-[#090957]" fill="none" viewBox="0 0 24 24">
+            <svg className="animate-spin w-6 h-6 text-navy" fill="none" viewBox="0 0 24 24">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
             </svg>
@@ -167,7 +169,7 @@ export default function NotificationsPage() {
                 </svg>
               )}
             </div>
-            <p className="text-slate-400 font-bold text-sm">
+            <p className="text-text-secondary font-bold text-sm">
               {tab === "notificaciones" ? "No hay notificaciones aún" : "No hay pendientes"}
             </p>
           </div>
@@ -196,10 +198,11 @@ export default function NotificationsPage() {
                     <NotifContent n={n} />
                     <button
                       onClick={() => handleDelete(n.id)}
-                      className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-slate-300 hover:text-red-400 hover:bg-red-50 transition-all mt-0.5"
-                      title="Borrar"
+                      aria-label={t("notifications.delete")}
+                      className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-text-secondary hover:text-red-400 hover:bg-red-50 transition-all mt-0.5"
+                      title={t("notifications.delete")}
                     >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
                     </button>
                   </div>
                 )}
@@ -256,12 +259,12 @@ function PendingCard({ n, justOpened, onClick, onDelete }: {
                 <p className="text-slate-600 text-xs mt-1 leading-snug line-clamp-2">{meta.subject}</p>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
                   {meta.last_four && (
-                    <span className="text-[10px] font-black bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">
+                    <span className="text-xs font-black bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg">
                       •••• {meta.last_four}
                     </span>
                   )}
                   {emailDateStr && (
-                    <span className="text-[10px] font-bold text-slate-400">
+                    <span className="text-xs font-bold text-text-secondary">
                       Recibido: {emailDateStr}
                     </span>
                   )}
@@ -271,7 +274,7 @@ function PendingCard({ n, justOpened, onClick, onDelete }: {
               n.body && <p className="text-slate-500 text-xs mt-0.5 leading-snug">{n.body}</p>
             )}
 
-            <p className="text-[10px] text-slate-300 mt-1.5">Detectado el {notifDateStr}</p>
+            <p className="text-xs text-text-secondary mt-1.5">Detectado el {notifDateStr}</p>
           </div>
         </div>
       </button>
@@ -288,7 +291,7 @@ function PendingCard({ n, justOpened, onClick, onDelete }: {
         ) : <span />}
         <button
           onClick={onDelete}
-          className="flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-red-500 transition-colors px-2 py-1.5 rounded-xl hover:bg-red-50"
+          className="flex items-center gap-1 text-xs font-bold text-text-secondary hover:text-red-500 transition-colors px-2 py-1.5 rounded-xl hover:bg-red-50"
         >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
           Borrar
@@ -307,18 +310,18 @@ function NotifContent({ n }: { n: NotificationItem }) {
     <div className="flex-1 min-w-0">
       <div className="flex items-start justify-between gap-2">
         <p className="font-black text-slate-800 text-sm leading-tight">{n.title}</p>
-        <span className="text-[10px] text-slate-400 flex-shrink-0 mt-0.5 text-right">{formatDate(n.created_at)}</span>
+        <span className="text-xs text-text-secondary flex-shrink-0 mt-0.5 text-right">{formatDate(n.created_at)}</span>
       </div>
       {n.body && <p className="text-slate-500 text-xs mt-0.5 leading-snug">{n.body}</p>}
-      <p className="text-[10px] text-slate-300 mt-1">{fullDate}</p>
+      <p className="text-xs text-text-secondary mt-1">{fullDate}</p>
     </div>
   );
 }
 
 function ImportedIcon() {
   return (
-    <div className="w-9 h-9 rounded-xl bg-[#090957]/10 flex items-center justify-center flex-shrink-0">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="2" strokeLinecap="round">
+    <div className="w-9 h-9 rounded-xl bg-navy/10 flex items-center justify-center flex-shrink-0">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-navy" strokeWidth="2" strokeLinecap="round">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
         <polyline points="14 2 14 8 20 8"/>
         <line x1="9" y1="15" x2="15" y2="15"/>

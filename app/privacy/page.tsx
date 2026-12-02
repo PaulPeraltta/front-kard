@@ -14,7 +14,7 @@ export default function PrivacyPage() {
 
       <main className="max-w-3xl mx-auto w-full px-6 py-10">
 
-        <Link href="/" className="inline-flex items-center gap-1.5 text-slate-400 text-sm font-bold mb-8 hover:text-slate-600 transition-colors">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-text-secondary text-sm font-bold mb-8 hover:text-slate-700 transition-colors">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <path d="m15 18-6-6 6-6"/>
           </svg>
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         </Link>
 
         <h1 className="text-3xl font-black text-slate-800 mb-2">Política de Privacidad</h1>
-        <p className="text-slate-400 text-sm font-bold mb-10">Última actualización: mayo de 2026</p>
+        <p className="text-text-secondary text-sm font-bold mb-10">Última actualización: mayo de 2026</p>
 
         <div className="flex flex-col gap-8 text-slate-600 text-sm leading-relaxed">
 
@@ -59,11 +59,11 @@ export default function PrivacyPage() {
               <li>Kard <strong>solo lee</strong> correos que identifica como resúmenes de bancos.</li>
               <li>Kard <strong>nunca escribe, envía ni elimina</strong> correos.</li>
               <li>Kard <strong>no accede</strong> a correos personales, fotos, Drive ni ningún otro servicio de Google.</li>
-              <li>Podés revocar el acceso en cualquier momento desde tu perfil en Kard o desde <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-[#090957] underline">myaccount.google.com/permissions</a>.</li>
+              <li>Podés revocar el acceso en cualquier momento desde tu perfil en Kard o desde <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-navy underline">myaccount.google.com/permissions</a>.</li>
             </ul>
             <p className="mt-2">
               El uso de la API de Gmail cumple con la{" "}
-              <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-[#090957] underline">
+              <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" className="text-navy underline">
                 Política de datos de usuario de Google API Services
               </a>{" "}
               incluyendo los requisitos de uso limitado.
@@ -84,9 +84,9 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-base font-black text-slate-800 mb-3">5. Terceros que procesan tu información</h2>
             <ul className="list-disc list-inside space-y-2">
-              <li><strong>OpenAI:</strong> los PDFs de resúmenes se envían a la API de OpenAI para extraer datos estructurados. OpenAI procesa el contenido pero no lo usa para entrenar modelos según su política de API. <a href="https://openai.com/policies/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#090957] underline">Política de privacidad de OpenAI.</a></li>
+              <li><strong>OpenAI:</strong> los PDFs de resúmenes se envían a la API de OpenAI para extraer datos estructurados. OpenAI procesa el contenido pero no lo usa para entrenar modelos según su política de API. <a href="https://openai.com/policies/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-navy underline">Política de privacidad de OpenAI.</a></li>
               <li><strong>Google OAuth / Gmail API:</strong> para autenticación e importación de resúmenes.</li>
-              <li><strong>Supabase:</strong> base de datos donde se almacena tu información. Servidores en AWS São Paulo. <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer" className="text-[#090957] underline">Política de privacidad de Supabase.</a></li>
+              <li><strong>Supabase:</strong> base de datos donde se almacena tu información. Servidores en AWS São Paulo. <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer" className="text-navy underline">Política de privacidad de Supabase.</a></li>
               <li><strong>Render:</strong> infraestructura donde corre el servidor de Kard.</li>
               <li><strong>Resend:</strong> servicio de envío de emails transaccionales (verificación de cuenta).</li>
             </ul>
@@ -138,7 +138,7 @@ export default function PrivacyPage() {
               Para cualquier consulta sobre esta política o el manejo de tus datos:
             </p>
             <p className="mt-1"><strong>Email:</strong> privacidad@kard.fi</p>
-            <p><strong>Formulario:</strong> <Link href="/feedback" className="text-[#090957] underline">app.kard.fi/feedback</Link></p>
+            <p><strong>Formulario:</strong> <Link href="/feedback" className="text-navy underline">app.kard.fi/feedback</Link></p>
           </section>
 
         </div>

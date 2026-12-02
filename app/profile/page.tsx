@@ -22,7 +22,7 @@ interface Statement {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-4">{children}</p>
+    <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-4">{children}</p>
   );
 }
 
@@ -33,13 +33,13 @@ function InfoField({ label, value, editable, onEdit }: {
   return (
     <div className="flex items-center justify-between py-3.5 border-b border-slate-50 last:border-0">
       <div>
-        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{label}</p>
+        <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-0.5">{label}</p>
         <p className="text-slate-800 font-bold text-sm">{value}</p>
       </div>
       {editable && (
         <button
           onClick={onEdit}
-          className="text-[#090957] text-xs font-black hover:underline flex-shrink-0 ml-4"
+          className="text-navy text-xs font-black hover:underline flex-shrink-0 ml-4"
         >
           {t("profile.edit")}
         </button>
@@ -53,6 +53,15 @@ const LANG_OPTIONS: { value: Locale; flag: string; label: string }[] = [
   { value: "en", flag: "🇺🇸", label: "English" },
   { value: "pt", flag: "🇧🇷", label: "Português" },
 ];
+
+function maskDni(value: string | null | undefined): string {
+  if (!value) return "";
+  const cleaned = value.trim();
+  if (!cleaned) return "";
+  if (cleaned.includes("*")) return cleaned;
+  if (cleaned.length <= 3) return "***";
+  return "*".repeat(cleaned.length - 3) + cleaned.slice(-3);
+}
 
 export default function ProfilePage() {
   const { data: session, status } = useSession();
@@ -68,16 +77,21 @@ export default function ProfilePage() {
   const [displayName, setDisplayName] = useState("");
   const [tempName, setTempName] = useState("");
   const [dni, setDni] = useState("");
+  const [hasDni, setHasDni] = useState(false);
   const [editingDni, setEditingDni] = useState(false);
   const [tempDni, setTempDni] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [gmailConnected, setGmailConnected] = useState(false);
+  const [gmailStatusLoaded, setGmailStatusLoaded] = useState(false);
   const [gmailLastSync, setGmailLastSync] = useState<string | null>(null);
   const [gmailSyncing, setGmailSyncing] = useState(false);
   const [gmailSyncResult, setGmailSyncResult] = useState<string | null>(null);
   const [gmailSyncsRemaining, setGmailSyncsRemaining] = useState<number | null>(null);
   const [gmailDailyLimit, setGmailDailyLimit] = useState<number>(8);
+
+  const gmailFeatureAvailable = !isFree;
+  const gmailFeatureConnected = gmailConnected && gmailFeatureAvailable;
 
   useEffect(() => {
     if (session?.user?.name) setDisplayName(session.user.name);
@@ -95,7 +109,12 @@ export default function ProfilePage() {
           // Name exists in session (from Google) but not in DB yet — persist it
           saveProfile({ name: session.user.name });
         }
-        if (data.dni) setDni(data.dni);
+        if (data.dni) {
+          setDni(maskDni(data.dni));
+        } else {
+          setDni("");
+        }
+        setHasDni(Boolean(data.has_dni ?? data.dni));
       })
       .catch(() => {});
   }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -107,10 +126,15 @@ export default function ProfilePage() {
       method: "PATCH",
       body: JSON.stringify(updates),
     })
-      .then(r => r.json())
+      .then(r => (r.ok ? r.json() : null))
       .then(data => {
+        if (!data) return;
         if (updates.name !== undefined && data.name) setDisplayName(data.name);
-        if (updates.dni  !== undefined) setDni(data.dni ?? "");
+        if (updates.dni  !== undefined) {
+          const masked = maskDni(data.dni);
+          setDni(masked);
+          setHasDni(Boolean(data.has_dni ?? masked));
+        }
       })
       .catch(() => {})
       .finally(() => setSavingProfile(false));
@@ -135,14 +159,15 @@ export default function ProfilePage() {
         if (typeof data.syncs_remaining === "number") setGmailSyncsRemaining(data.syncs_remaining);
         if (typeof data.sync_daily_limit === "number") setGmailDailyLimit(data.sync_daily_limit);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setGmailStatusLoaded(true));
   }, [session]);
 
   function connectGmail() {
     if (!session?.user?.id) return;
     apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/gmail/auth-url`)
-      .then(r => r.json())
-      .then(data => { window.location.href = data.url; })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => { if (data?.url) window.location.href = data.url; })
       .catch(() => {});
   }
 
@@ -215,7 +240,7 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-slate-50">
       <AppHeader />
       <div className="flex items-center justify-center py-40">
-        <div className="w-10 h-10 border-4 border-[#090957] border-t-transparent rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-navy border-t-transparent rounded-full animate-spin" />
       </div>
     </div>
   );
@@ -233,7 +258,7 @@ export default function ProfilePage() {
         {/* Back */}
         <button
           onClick={() => router.back()}
-          className="flex items-center gap-1.5 text-slate-400 hover:text-slate-700 text-sm font-bold transition-colors"
+          className="flex items-center gap-1.5 text-text-secondary hover:text-slate-700 text-sm font-bold transition-colors"
         >
           <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
             <path d="m15 18-6-6 6-6"/>
@@ -243,34 +268,34 @@ export default function ProfilePage() {
 
         {/* ── Avatar card ── */}
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-          <div className="h-24 bg-gradient-to-r from-[#090957] to-[#1a1a8c]" />
+          <div className="h-24 bg-gradient-to-r from-navy to-navy-3" />
           <div className="px-8 pb-8">
             <div className="-mt-10 mb-5">
               {session.user?.image ? (
                 <img src={session.user.image} alt="" className="w-20 h-20 rounded-2xl object-cover border-4 border-white shadow-lg" />
               ) : (
-                <div className="w-20 h-20 rounded-2xl bg-[#5ce1e6] flex items-center justify-center border-4 border-white shadow-lg">
-                  <span className="text-[#090957] font-black text-3xl">{initial}</span>
+                <div className="w-20 h-20 rounded-2xl bg-cyan flex items-center justify-center border-4 border-white shadow-lg">
+                  <span className="text-navy font-black text-3xl">{initial}</span>
                 </div>
               )}
             </div>
             <div className="flex items-start justify-between">
               <div>
                 <h1 className="text-2xl font-black text-slate-800 leading-tight">{displayName || "Usuario"}</h1>
-                <p className="text-slate-400 text-sm mt-0.5">{session.user?.email}</p>
+                <p className="text-text-secondary text-sm mt-0.5">{session.user?.email}</p>
               </div>
               {effectivePlan === "TRIAL" ? (
-                <span className="mt-1 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-[#5ce1e6]/20 text-[#090957]">
+                <span className="mt-1 text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-cyan/20 text-navy">
                   {trialDaysLeft !== null
                     ? t("paywall.trialActive", { n: trialDaysLeft })
                     : t("paywall.trialBadge")}
                 </span>
               ) : effectivePlan === "PREMIUM" ? (
-                <span className="mt-1 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-amber-100 text-amber-700">
+                <span className="mt-1 text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-amber-100 text-amber-700">
                   {t("profile.planPro")}
                 </span>
               ) : (
-                <span className="mt-1 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-slate-100 text-slate-400">
+                <span className="mt-1 text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-slate-100 text-text-secondary">
                   {t("profile.freePlan")}
                 </span>
               )}
@@ -285,7 +310,7 @@ export default function ProfilePage() {
           {editingName ? (
             <div className="space-y-3">
               <div>
-                <label className="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+                <label className="block text-xs font-black uppercase tracking-widest text-text-secondary mb-1.5">
                   {t("profile.displayName")}
                 </label>
                 <input
@@ -294,7 +319,7 @@ export default function ProfilePage() {
                   value={tempName}
                   onChange={e => setTempName(e.target.value)}
                   maxLength={50}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-slate-800 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[#090957]/20 focus:border-[#090957] transition-all"
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-slate-800 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
                 />
               </div>
               <div className="flex gap-2">
@@ -312,7 +337,7 @@ export default function ProfilePage() {
                     setEditingName(false);
                   }}
                   disabled={savingProfile}
-                  className="flex-1 bg-[#090957] text-white font-black py-2.5 rounded-2xl text-sm hover:bg-[#0c0c7a] transition-all disabled:opacity-50"
+                  className="flex-1 bg-navy text-white font-black py-2.5 rounded-2xl text-sm hover:bg-navy-2 transition-all disabled:opacity-50"
                 >
                   {t("profile.save")}
                 </button>
@@ -336,34 +361,47 @@ export default function ProfilePage() {
               {editingDni ? (
                 <div className="py-3.5 space-y-3">
                   <div>
-                    <label className="block text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+                    <label htmlFor="profile-dni-input" className="block text-xs font-black uppercase tracking-widest text-text-secondary mb-1.5">
                       {t("profile.dniLabel")}
                     </label>
+                    {hasDni && dni && (
+                      <p className="text-xs text-text-secondary font-bold mb-1.5">
+                        {t("profile.dniCurrent", { value: dni })}
+                      </p>
+                    )}
                     <input
+                      id="profile-dni-input"
                       autoFocus
                       type="text"
                       inputMode="numeric"
                       value={tempDni}
                       onChange={e => setTempDni(e.target.value.replace(/\D/g, ""))}
                       maxLength={11}
-                      placeholder={t("profile.dniPlaceholder")}
-                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-slate-800 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-[#090957]/20 focus:border-[#090957] transition-all"
+                      placeholder={hasDni ? t("profile.dniNewPlaceholder") : t("profile.dniPlaceholder")}
+                      className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-slate-800 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
                     />
-                    <p className="text-[10px] text-slate-400 mt-1.5">
+                    <p className="text-xs text-text-secondary mt-1.5">
                       {t("profile.dniHint")}
                     </p>
                   </div>
                   <div className="flex gap-2">
                     <button
-                      onClick={() => setEditingDni(false)}
+                      onClick={() => { setTempDni(""); setEditingDni(false); }}
                       className="flex-1 border border-slate-200 text-slate-500 font-bold py-2.5 rounded-2xl text-sm hover:bg-slate-50 transition-all"
                     >
                       {t("common.cancel")}
                     </button>
                     <button
-                      onClick={() => { saveProfile({ dni: tempDni }); setEditingDni(false); }}
-                      disabled={savingProfile}
-                      className="flex-1 bg-[#090957] text-white font-black py-2.5 rounded-2xl text-sm hover:bg-[#0c0c7a] transition-all disabled:opacity-50"
+                      onClick={() => {
+                        const trimmed = tempDni.trim();
+                        if (trimmed) {
+                          saveProfile({ dni: trimmed });
+                        }
+                        setTempDni("");
+                        setEditingDni(false);
+                      }}
+                      disabled={savingProfile || !tempDni.trim()}
+                      className="flex-1 bg-navy text-white font-black py-2.5 rounded-2xl text-sm hover:bg-navy-2 transition-all disabled:opacity-50"
                     >
                       {t("profile.save")}
                     </button>
@@ -372,20 +410,20 @@ export default function ProfilePage() {
               ) : (
                 <div className="flex items-center justify-between py-3.5">
                   <div>
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{t("profile.dniLabel")}</p>
-                    {dni ? (
+                    <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-0.5">{t("profile.dniLabel")}</p>
+                    {hasDni && dni ? (
                       <p className="text-slate-800 font-bold text-sm">
-                        {"•".repeat(Math.max(0, dni.length - 3))}{dni.slice(-3)}
+                        {dni}
                       </p>
                     ) : (
-                      <p className="text-slate-300 font-bold text-sm italic">{t("profile.dniNotSet")}</p>
+                      <p className="text-text-secondary font-bold text-sm italic">{t("profile.dniNotSet")}</p>
                     )}
                   </div>
                   <button
-                    onClick={() => { setTempDni(dni); setEditingDni(true); }}
-                    className="text-[#090957] text-xs font-black hover:underline flex-shrink-0 ml-4"
+                    onClick={() => { setTempDni(""); setEditingDni(true); }}
+                    className="text-navy text-xs font-black hover:underline flex-shrink-0 ml-4"
                   >
-                    {dni ? t("profile.edit") : t("profile.add")}
+                    {hasDni ? t("profile.edit") : t("profile.add")}
                   </button>
                 </div>
               )}
@@ -409,21 +447,25 @@ export default function ProfilePage() {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-0.5">
                 <p className="font-black text-slate-800 text-sm">Gmail</p>
-                {gmailConnected && (
-                  <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                {gmailFeatureConnected && (
+                  <span className="text-xs font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-green-100 text-green-700">
                     {t("profile.connected")}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                {gmailConnected ? t("profile.gmailConnectedDesc") : t("profile.gmailDisconnectedDesc")}
+              <p className="text-xs text-text-secondary leading-relaxed">
+                {!gmailStatusLoaded || (gmailConnected && isFree)
+                  ? null
+                  : gmailConnected
+                    ? t("profile.gmailConnectedDesc")
+                    : t("profile.gmailDisconnectedDesc")}
               </p>
-              {gmailConnected && gmailLastSync && (
-                <p className="text-[10px] text-slate-300 font-bold mt-1">
+              {gmailFeatureConnected && gmailLastSync && (
+                <p className="text-xs text-text-secondary font-bold mt-1">
                   {t("profile.lastSync", { date: new Date(gmailLastSync).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) })}
                 </p>
               )}
-              {gmailConnected && gmailSyncsRemaining !== null && (
+              {gmailFeatureConnected && gmailSyncsRemaining !== null && (
                 <div className="flex items-center gap-1.5 mt-2">
                   {/* Progress dots */}
                   <div className="flex gap-0.5">
@@ -431,12 +473,12 @@ export default function ProfilePage() {
                       <div
                         key={i}
                         className={`w-1.5 h-1.5 rounded-full ${
-                          i < gmailSyncsRemaining ? "bg-[#5ce1e6]" : "bg-white/20"
+                          i < gmailSyncsRemaining ? "bg-cyan" : "bg-white/20"
                         }`}
                       />
                     ))}
                   </div>
-                  <p className={`text-[10px] font-black ${gmailSyncsRemaining === 0 ? "text-red-400" : gmailSyncsRemaining <= 2 ? "text-amber-400" : "text-white/50"}`}>
+                  <p className={`text-xs font-black ${gmailSyncsRemaining === 0 ? "text-red-400" : gmailSyncsRemaining <= 2 ? "text-amber-400" : "text-text-secondary-navy"}`}>
                     {gmailSyncsRemaining === 0
                       ? "Límite diario alcanzado"
                       : `${gmailSyncsRemaining} de ${gmailDailyLimit} sync${gmailSyncsRemaining === 1 ? "" : "s"} restantes hoy`}
@@ -444,18 +486,18 @@ export default function ProfilePage() {
                 </div>
               )}
               {gmailSyncResult && (
-                <p className="text-[11px] font-bold mt-2 text-[#090957]">{gmailSyncResult}</p>
+                <p className="text-xs font-bold mt-2 text-navy">{gmailSyncResult}</p>
               )}
             </div>
           </div>
 
-          <div className="flex gap-2 mt-4">
-            {gmailConnected && !isFree ? (
+          {gmailStatusLoaded && <div className="flex gap-2 mt-4">
+            {gmailFeatureConnected ? (
               <>
                 <button
                   onClick={syncGmail}
                   disabled={gmailSyncing}
-                  className="flex-1 flex items-center justify-center gap-2 bg-[#090957] text-white font-black py-2.5 rounded-2xl text-sm hover:bg-[#0c0c7a] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 flex items-center justify-center gap-2 bg-navy text-white font-black py-2.5 rounded-2xl text-sm hover:bg-navy-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {gmailSyncing ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -469,7 +511,7 @@ export default function ProfilePage() {
                 </button>
                 <button
                   onClick={disconnectGmail}
-                  className="px-4 py-2.5 rounded-2xl border border-slate-200 text-slate-400 text-sm font-bold hover:bg-slate-50 hover:text-red-400 transition-all"
+                  className="px-4 py-2.5 rounded-2xl border border-slate-200 text-text-secondary text-sm font-bold hover:bg-slate-50 hover:text-red-400 transition-all"
                 >
                   {t("profile.disconnect")}
                 </button>
@@ -480,7 +522,7 @@ export default function ProfilePage() {
                 className={`w-full flex items-center justify-center gap-2 font-black py-2.5 rounded-2xl text-sm transition-all ${
                   isFree
                     ? "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                    : "bg-[#090957] text-white hover:bg-[#0c0c7a]"
+                    : "bg-navy text-white hover:bg-navy-2"
                 }`}
               >
                 {isFree ? (
@@ -488,8 +530,8 @@ export default function ProfilePage() {
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                       <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                     </svg>
-                    {t("profile.connect")}
-                    <span className="text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600 ml-0.5">Pro</span>
+                    {gmailConnected ? t("profile.upgradeCta") : t("profile.connect")}
+                    <span className="text-xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600 ml-0.5">Pro</span>
                   </>
                 ) : (
                   <>
@@ -502,7 +544,7 @@ export default function ProfilePage() {
                 )}
               </button>
             )}
-          </div>
+          </div>}
         </div>
 
         {/* ── Suscripción ── */}
@@ -513,18 +555,18 @@ export default function ProfilePage() {
 
             {/* Trial card — full detail */}
             {effectivePlan === "TRIAL" && (
-              <div className="rounded-2xl overflow-hidden border-2 border-[#090957]/20">
+              <div className="rounded-2xl overflow-hidden border-2 border-navy/20">
                 {/* Header */}
-                <div className="bg-gradient-to-br from-[#090957] to-[#1a1a8c] px-4 pt-4 pb-4">
+                <div className="bg-gradient-to-br from-navy to-navy-3 px-4 pt-4 pb-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-[9px] font-black uppercase tracking-widest text-white/40">{t("paywall.trialBadge")}</span>
-                      <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#5ce1e6]/20 text-[#5ce1e6]">
+                      <span className="text-xs font-black uppercase tracking-widest text-text-secondary-navy">{t("paywall.trialBadge")}</span>
+                      <span className="text-xs font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-cyan/20 text-cyan">
                         {t("profile.planActive")}
                       </span>
                     </div>
                     {trialDaysLeft !== null && (
-                      <span className="text-[9px] font-black text-white/60">{t("plans.trialTagline", { n: trialDaysLeft })}</span>
+                      <span className="text-xs font-black text-text-secondary-navy">{t("plans.trialTagline", { n: trialDaysLeft })}</span>
                     )}
                   </div>
                   <p className="text-white font-black text-base leading-tight">{t("plans.trialHasAll")}</p>
@@ -535,8 +577,8 @@ export default function ProfilePage() {
                   <ul className="space-y-2">
                     {(["plans.proF2","plans.proF3","plans.proF4","plans.proF5","plans.proF6"] as string[]).map(key => (
                       <li key={key} className="flex items-center gap-2.5 text-xs text-slate-700">
-                        <div className="w-5 h-5 rounded-lg bg-[#5ce1e6]/15 flex items-center justify-center flex-shrink-0">
-                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="3" strokeLinecap="round">
+                        <div className="w-5 h-5 rounded-lg bg-cyan/15 flex items-center justify-center flex-shrink-0">
+                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-navy" strokeWidth="3" strokeLinecap="round">
                             <polyline points="20 6 9 17 4 12"/>
                           </svg>
                         </div>
@@ -548,12 +590,12 @@ export default function ProfilePage() {
 
                 {/* What they'll lose */}
                 <div className="bg-slate-50 px-4 py-3 border-t border-slate-100">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">
+                  <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-2">
                     {t("plans.trialWillLose")}
                   </p>
                   <ul className="space-y-1.5">
                     {(["plans.freeL1","plans.freeL2","plans.freeL3","plans.freeL4"] as string[]).map(key => (
-                      <li key={key} className="flex items-start gap-2 text-xs text-slate-400">
+                      <li key={key} className="flex items-start gap-2 text-xs text-text-secondary">
                         <svg className="w-3.5 h-3.5 text-red-300 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                         </svg>
@@ -561,7 +603,7 @@ export default function ProfilePage() {
                       </li>
                     ))}
                   </ul>
-                  <p className="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-200 font-semibold">
+                  <p className="text-xs text-text-secondary mt-2 pt-2 border-t border-slate-200 font-semibold">
                     {t("plans.trialAfterLabel")}
                   </p>
                 </div>
@@ -570,13 +612,13 @@ export default function ProfilePage() {
 
             {/* Free plan card — only shown when FREE (not during TRIAL, trial card covers it) */}
             {effectivePlan === "FREE" && (
-              <div className="rounded-2xl border-2 border-[#090957] bg-[#090957]/[0.03] p-4">
+              <div className="rounded-2xl border-2 border-navy bg-navy/[0.03] p-4">
                 <div className="flex items-start justify-between mb-3">
                   <div>
-                    <p className="font-black text-base leading-tight text-[#090957]">{t("plans.freeName")}</p>
-                    <p className="text-xl font-black mt-0.5 text-[#090957]">{t("plans.noCost")}</p>
+                    <p className="font-black text-base leading-tight text-navy">{t("plans.freeName")}</p>
+                    <p className="text-xl font-black mt-0.5 text-navy">{t("plans.noCost")}</p>
                   </div>
-                  <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-[#5ce1e6]/20 text-[#090957] flex-shrink-0">
+                  <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-cyan/20 text-navy flex-shrink-0">
                     {t("plans.currentBadge")}
                   </span>
                 </div>
@@ -584,7 +626,7 @@ export default function ProfilePage() {
                 <ul className="space-y-1.5">
                   {(["plans.freeF1","plans.freeF2","plans.freeF3","plans.freeF4","plans.freeF5"] as string[]).map(key => (
                     <li key={key} className="flex items-start gap-2 text-xs text-slate-600">
-                      <svg className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[#090957]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                      <svg className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-navy" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                         <polyline points="20 6 9 17 4 12"/>
                       </svg>
                       {t(key)}
@@ -594,7 +636,7 @@ export default function ProfilePage() {
 
                 <ul className="space-y-1.5 mt-2.5 pt-2.5 border-t border-slate-100">
                   {(["plans.freeL1","plans.freeL2","plans.freeL3","plans.freeL4"] as string[]).map(key => (
-                    <li key={key} className="flex items-start gap-2 text-xs text-slate-400">
+                    <li key={key} className="flex items-start gap-2 text-xs text-text-secondary">
                       <svg className="w-3.5 h-3.5 text-slate-200 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                         <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                       </svg>
@@ -608,24 +650,24 @@ export default function ProfilePage() {
             {/* Pro plan card */}
             <div className={`rounded-2xl border-2 p-4 transition-all ${
               effectivePlan === "PREMIUM"
-                ? "border-[#090957] bg-[#090957]/[0.03]"
+                ? "border-navy bg-navy/[0.03]"
                 : "border-slate-100 bg-slate-50/60 opacity-75"
             }`}>
               <div className="flex items-start justify-between mb-3">
                 <div>
-                  <p className={`font-black text-base leading-tight ${effectivePlan === "PREMIUM" ? "text-[#090957]" : "text-slate-500"}`}>
+                  <p className={`font-black text-base leading-tight ${effectivePlan === "PREMIUM" ? "text-navy" : "text-slate-500"}`}>
                     {t("plans.proName")}
                   </p>
-                  <p className={`text-sm font-bold mt-0.5 ${effectivePlan === "PREMIUM" ? "text-[#090957]" : "text-slate-400"}`}>
+                  <p className={`text-sm font-bold mt-0.5 ${effectivePlan === "PREMIUM" ? "text-navy" : "text-text-secondary"}`}>
                     {t("plans.pricePerMonth")}
                   </p>
                 </div>
                 {effectivePlan === "PREMIUM" ? (
-                  <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-[#5ce1e6]/20 text-[#090957] flex-shrink-0">
+                  <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-cyan/20 text-navy flex-shrink-0">
                     {t("plans.currentBadge")}
                   </span>
                 ) : (
-                  <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-slate-100 text-slate-400 flex-shrink-0">
+                  <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-slate-100 text-text-secondary flex-shrink-0">
                     {t("plans.soonBadge")}
                   </span>
                 )}
@@ -646,7 +688,7 @@ export default function ProfilePage() {
             {/* Upgrade CTA */}
             <button
               disabled
-              className="w-full flex items-center justify-center gap-2 bg-slate-100 text-slate-400 font-black py-3.5 rounded-2xl text-sm cursor-not-allowed select-none"
+              className="w-full flex items-center justify-center gap-2 bg-slate-100 text-text-secondary font-black py-3.5 rounded-2xl text-sm cursor-not-allowed select-none"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                 <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
@@ -662,28 +704,28 @@ export default function ProfilePage() {
           <SectionTitle>{t("profile.accountSummary")}</SectionTitle>
           {loadingStats ? (
             <div className="flex justify-center py-6">
-              <div className="w-6 h-6 border-2 border-[#090957] border-t-transparent rounded-full animate-spin" />
+              <div className="w-6 h-6 border-2 border-navy border-t-transparent rounded-full animate-spin" />
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-slate-50 px-4 py-3">
-                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">{t("profile.registeredCards")}</p>
+                <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-1">{t("profile.registeredCards")}</p>
                 <p className="font-black text-2xl text-slate-800">{stats.uniqueCards}</p>
               </div>
               <div className="rounded-2xl bg-slate-50 px-4 py-3">
-                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">{t("profile.pendingPayment")}</p>
+                <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-1">{t("profile.pendingPayment")}</p>
                 <p className={`font-black text-2xl ${stats.pendingCards > 0 ? "text-red-500" : "text-slate-800"}`}>
                   {stats.pendingCards}
                 </p>
               </div>
               {Object.entries(stats.totalsByCurrency).map(([cur, amt]) => (
                 <div key={cur} className="col-span-2 rounded-2xl bg-slate-50 px-4 py-3">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">{t("profile.totalPending", { currency: cur })}</p>
+                  <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-1">{t("profile.totalPending", { currency: cur })}</p>
                   <p className="font-black text-2xl text-slate-800">{fmtMoney(amt, cur)}</p>
                 </div>
               ))}
               {Object.keys(stats.totalsByCurrency).length === 0 && (
-                <div className="col-span-2 py-4 text-center text-slate-300 font-bold text-sm">{t("profile.noDebt")}</div>
+                <div className="col-span-2 py-4 text-center text-text-secondary font-bold text-sm">{t("profile.noDebt")}</div>
               )}
             </div>
           )}
@@ -699,7 +741,7 @@ export default function ProfilePage() {
                 onClick={() => setLocale(opt.value)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold border-2 transition-all ${
                   locale === opt.value
-                    ? "border-[#090957] bg-[#090957]/5 text-[#090957]"
+                    ? "border-navy bg-navy/5 text-navy"
                     : "border-slate-100 text-slate-500 hover:border-slate-300 hover:bg-slate-50"
                 }`}
               >
@@ -712,7 +754,7 @@ export default function ProfilePage() {
 
         {/* ── Cuenta / Cerrar sesión ── */}
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-          <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 px-6 pt-5 pb-1">{t("profile.account")}</p>
+          <p className="text-xs font-black uppercase tracking-widest text-text-secondary px-6 pt-5 pb-1">{t("profile.account")}</p>
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
             className="w-full flex items-center gap-3 px-6 py-4 text-sm font-bold text-red-500 hover:bg-red-50 transition-colors border-t border-slate-100 mt-2"

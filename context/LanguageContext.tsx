@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { createContext, useContext, useEffect, useCallback, useSyncExternalStore, ReactNode } from "react";
 import es from "../locales/es.json";
 import en from "../locales/en.json";
 import pt from "../locales/pt.json";
@@ -9,6 +9,27 @@ export type Locale = "es" | "en" | "pt";
 
 const LOCALES: Record<Locale, Record<string, unknown>> = { es, en, pt };
 const STORAGE_KEY = "kard_locale";
+
+const listeners = new Set<() => void>();
+
+function subscribe(callback: () => void) {
+  listeners.add(callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    listeners.delete(callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getSnapshot(): Locale {
+  if (typeof window === "undefined") return "es";
+  const stored = localStorage.getItem(STORAGE_KEY) as Locale | null;
+  return stored && stored in LOCALES ? stored : "es";
+}
+
+function getServerSnapshot(): Locale {
+  return "es";
+}
 
 function getNestedValue(obj: Record<string, unknown>, path: string): string {
   const parts = path.split(".");
@@ -33,17 +54,18 @@ const LanguageContext = createContext<LanguageContextValue>({
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("es");
-
-  useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY) as Locale | null;
-    if (stored && stored in LOCALES) setLocaleState(stored);
-  }, []);
+  const locale = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const setLocale = useCallback((l: Locale) => {
-    setLocaleState(l);
     localStorage.setItem(STORAGE_KEY, l);
+    listeners.forEach((listener) => listener());
   }, []);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
 
   const t = useCallback(
     (key: string, vars?: Record<string, string | number>): string => {

@@ -4,13 +4,13 @@ export default function AppFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="hidden sm:block mt-auto bg-[#090957]">
+    <footer className="hidden sm:block mt-auto bg-navy">
       <div className="max-w-6xl mx-auto px-6 md:px-12 py-8 space-y-5">
 
         {/* Brand + tagline */}
         <div>
           <p className="font-black text-white text-base tracking-tight">Kard</p>
-          <p className="text-xs text-white/50 mt-0.5 leading-relaxed">
+          <p className="text-xs text-text-secondary-navy mt-0.5 leading-relaxed">
             Gestioná tus resúmenes de tarjeta de crédito de forma simple e inteligente.
           </p>
         </div>
@@ -24,7 +24,7 @@ export default function AppFooter() {
             <Link
               key={label}
               href={href}
-              className="text-[11px] font-bold text-white/60 hover:text-white transition-colors"
+              className="text-xs font-bold text-text-secondary-navy hover:text-white transition-colors"
             >
               {label}
             </Link>
@@ -32,7 +32,7 @@ export default function AppFooter() {
         </nav>
 
         {/* Copyright */}
-        <p className="text-[10px] text-white/30 font-bold">
+        <p className="text-xs text-text-secondary-navy font-bold">
           © {year} Kard. Todos los derechos reservados.
         </p>
 

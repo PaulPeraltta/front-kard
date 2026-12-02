@@ -1,6 +1,8 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback, ReactNode, useRef } from "react";
+import { createContext, useContext, useState, useCallback, ReactNode, useId } from "react";
+import { useDialog } from "@/hooks/useDialog";
+import { useT } from "@/context/LanguageContext";
 
 interface ConfirmOptions {
   title?: string;
@@ -57,7 +59,10 @@ function ConfirmModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const { title, message, confirmLabel = "Eliminar", cancelLabel = "Cancelar", danger = true } = options;
+  const titleId = useId();
+  const dialogRef = useDialog<HTMLDivElement>(onCancel);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center px-5">
@@ -65,10 +70,18 @@ function ConfirmModal({
       <div
         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         onClick={onCancel}
+        aria-hidden="true"
       />
 
       {/* Card */}
-      <div className="relative bg-white rounded-3xl shadow-2xl shadow-black/25 w-full max-w-sm p-7 flex flex-col gap-5 animate-in fade-in zoom-in-95 duration-150">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="relative bg-white rounded-3xl shadow-2xl shadow-black/25 w-full max-w-sm p-7 flex flex-col gap-5 animate-in fade-in zoom-in-95 duration-150"
+      >
 
         {/* Icon */}
         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${danger ? "bg-red-50" : "bg-slate-100"}`}>
@@ -86,9 +99,9 @@ function ConfirmModal({
 
         {/* Text */}
         <div>
-          {title && (
-            <p className="text-slate-800 font-black text-lg leading-tight mb-1">{title}</p>
-          )}
+          <h2 id={titleId} className={`text-slate-800 font-black text-lg leading-tight mb-1 ${title ? "" : "sr-only"}`}>
+            {title ?? t("accessibility.confirmAction")}
+          </h2>
           <p className="text-slate-500 text-sm leading-relaxed">{message}</p>
         </div>
 
