@@ -72,13 +72,13 @@ function MonthlyBarChart({ bars }: { bars: ChartBar[] }) {
           <div key={bar.monthKey} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
             <div className="w-full flex items-end" style={{ height: `${BAR_MAX_PX}px` }}>
               <div
-                className="w-full bg-[#090957] rounded-t-lg transition-all duration-700"
+                className="w-full bg-navy rounded-t-lg transition-all duration-700"
                 style={{ height: `${barH}px` }}
                 title={new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(bar.value)}
               />
             </div>
             <p
-              className="text-[9px] text-slate-400 font-bold text-center leading-tight whitespace-nowrap overflow-hidden w-full"
+              className="text-xs text-text-secondary font-bold text-center leading-tight whitespace-nowrap overflow-hidden w-full"
               style={{ textOverflow: "ellipsis" }}
             >
               {bar.label}
@@ -167,7 +167,7 @@ export default function DashboardPage() {
       <div className="min-h-screen bg-slate-50 flex flex-col">
         <AppHeader />
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-slate-400 font-bold">{t("common.loading")}</p>
+          <p className="text-text-secondary font-bold">{t("common.loading")}</p>
         </div>
       </div>
     );
@@ -184,22 +184,22 @@ export default function DashboardPage() {
         <h1 className="text-3xl font-black text-slate-800">{t("dashboard.title")}</h1>
 
         {/* ── Savings hero ── */}
-        <section className="relative overflow-hidden rounded-3xl bg-[#090957] p-6 md:p-8">
+        <section className="relative overflow-hidden rounded-3xl bg-navy p-6 md:p-8">
           {/* Glow */}
-          <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-[#5ce1e6]/10 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-8 -left-8 w-36 h-36 rounded-full bg-[#5ce1e6]/8 blur-2xl pointer-events-none" />
+          <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-cyan/10 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-8 -left-8 w-36 h-36 rounded-full bg-cyan/8 blur-2xl pointer-events-none" />
 
           <div className="relative flex items-center gap-4 md:gap-6">
             {/* Icon */}
-            <div className="w-14 h-14 rounded-2xl bg-[#5ce1e6]/15 flex items-center justify-center flex-shrink-0">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5ce1e6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <div className="w-14 h-14 rounded-2xl bg-cyan/15 flex items-center justify-center flex-shrink-0">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-cyan" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
               </svg>
             </div>
 
             {/* Text */}
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-widest text-[#5ce1e6]/60 mb-1">
+              <p className="text-xs font-black uppercase tracking-widest text-cyan/70 mb-1">
                 {t("dashboard.savingsLabel")}
               </p>
               {hasSavings ? (
@@ -207,16 +207,16 @@ export default function DashboardPage() {
                   <p className="text-3xl md:text-4xl font-black text-white leading-none">
                     {formatMoney(savings!.total_saved, savings!.currency)}
                   </p>
-                  <p className="text-white/50 text-sm font-bold mt-2 leading-snug">
+                  <p className="text-text-secondary-navy text-sm font-bold mt-2 leading-snug">
                     {t("dashboard.savingsSubtitle", { n: savings!.count })}
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-2xl font-black text-white/30 leading-none">
+                  <p className="text-2xl font-black text-text-secondary-navy leading-none">
                     {t("dashboard.savingsEmpty")}
                   </p>
-                  <p className="text-white/40 text-sm font-bold mt-2 leading-snug">
+                  <p className="text-text-secondary-navy text-sm font-bold mt-2 leading-snug">
                     {t("dashboard.savingsEmptyHint")}
                   </p>
                 </>
@@ -231,7 +231,7 @@ export default function DashboardPage() {
                     <polyline points="20 6 9 17 4 12"/>
                   </svg>
                 </div>
-                <p className="text-emerald-400 text-[9px] font-black uppercase tracking-widest text-center leading-tight">
+                <p className="text-emerald-400 text-xs font-black uppercase tracking-widest text-center leading-tight">
                   {t("dashboard.savingsBadge")}
                 </p>
               </div>
@@ -244,7 +244,7 @@ export default function DashboardPage() {
           <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
             <div>
               <h2 className="text-xl font-black text-slate-800">{t("dashboard.spendingChart")}</h2>
-              <p className="text-slate-400 text-sm font-bold mt-0.5">{t("dashboard.spendingChartSubtitle")}</p>
+              <p className="text-text-secondary text-sm font-bold mt-0.5">{t("dashboard.spendingChartSubtitle")}</p>
             </div>
             {currencies.length > 1 && (
               <div className="flex gap-1.5 flex-wrap">
@@ -254,7 +254,7 @@ export default function DashboardPage() {
                     onClick={() => setChartCurrency(cur)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
                       chartCurrency === cur
-                        ? "bg-[#090957] text-white"
+                        ? "bg-navy text-white"
                         : "bg-slate-100 text-slate-500 hover:bg-slate-200"
                     }`}
                   >
@@ -265,7 +265,7 @@ export default function DashboardPage() {
             )}
           </div>
           {chartBars.length === 0 ? (
-            <p className="text-slate-400 text-sm font-bold text-center py-10">{t("dashboard.noChartData")}</p>
+            <p className="text-text-secondary text-sm font-bold text-center py-10">{t("dashboard.noChartData")}</p>
           ) : (
             <MonthlyBarChart bars={chartBars} />
           )}
@@ -275,10 +275,10 @@ export default function DashboardPage() {
         <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 md:p-8">
           <div className="mb-6">
             <h2 className="text-xl font-black text-slate-800">{t("dashboard.paymentHistory")}</h2>
-            <p className="text-slate-400 text-sm font-bold mt-0.5">{t("dashboard.paymentHistorySubtitle")}</p>
+            <p className="text-text-secondary text-sm font-bold mt-0.5">{t("dashboard.paymentHistorySubtitle")}</p>
           </div>
           {history.length === 0 ? (
-            <p className="text-slate-400 text-sm font-bold text-center py-10">{t("dashboard.noHistory")}</p>
+            <p className="text-text-secondary text-sm font-bold text-center py-10">{t("dashboard.noHistory")}</p>
           ) : (
             <div className="flex flex-col divide-y divide-slate-100">
               {history.map(item => {
@@ -297,10 +297,10 @@ export default function DashboardPage() {
                           <p className="flex-1 min-w-0 text-slate-800 font-black text-sm leading-tight truncate">
                             {item.bank_name}
                             {item.last_four_digits !== "----" && (
-                              <span className="text-slate-400 font-bold ml-1.5">···· {item.last_four_digits}</span>
+                              <span className="text-text-secondary font-bold ml-1.5">···· {item.last_four_digits}</span>
                             )}
                           </p>
-                          <span className={`flex-shrink-0 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full whitespace-nowrap ${
+                          <span className={`flex-shrink-0 text-xs font-black uppercase tracking-widest px-2 py-0.5 rounded-full whitespace-nowrap ${
                             isFull ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
                           }`}>
                             {isFull ? t("dashboard.statusFull") : t("dashboard.statusMinimum")}
@@ -308,13 +308,13 @@ export default function DashboardPage() {
                         </div>
 
                         {/* Row 2: due date */}
-                        <p className="text-slate-400 text-xs font-bold mt-1 leading-snug">
+                        <p className="text-text-secondary text-xs font-bold mt-1 leading-snug">
                           {t("dashboard.dueDate", { date: formatDate(item.due_date) })}
                         </p>
 
                         {/* Row 3: paid date + amount */}
                         <div className="flex items-baseline justify-between mt-0.5">
-                          <p className="text-slate-400 text-xs font-bold leading-snug">
+                          <p className="text-text-secondary text-xs font-bold leading-snug">
                             {t("dashboard.paidOn", { date: formatDate(item.paid_at) })}
                           </p>
                           <p className="flex-shrink-0 text-slate-800 font-black text-sm ml-3">

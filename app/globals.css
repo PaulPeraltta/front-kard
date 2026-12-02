@@ -3,7 +3,9 @@
 @theme {
   --color-navy: #090957;
   --color-navy-2: #0c0c7a;
+  --color-navy-3: #1a1a8c;
   --color-cyan: #5ce1e6;
+  --color-cyan-hover: #4dd4d9;
   --color-text-secondary: #475569;
   --color-text-secondary-navy: rgba(255, 255, 255, 0.75);
 

@@ -69,7 +69,7 @@ function NotifSubheader({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id
 
   const style = {
     ALERTA:          { bar: "bg-red-600",    fg: "text-white",     sub: "text-white/70"  },
-    IMPORTED:        { bar: "bg-blue-600",   fg: "text-white",     sub: "text-white/60"  },
+    IMPORTED:        { bar: "bg-blue-600",   fg: "text-white",     sub: "text-white/80"  },
     MANUAL_REQUIRED: { bar: "bg-amber-400",  fg: "text-amber-950", sub: "text-amber-800" },
     INFO:            { bar: "bg-teal-600",   fg: "text-white",     sub: "text-white/70"  },
   }[current.type as "ALERTA" | "IMPORTED" | "MANUAL_REQUIRED" | "INFO"];
@@ -152,19 +152,19 @@ function WelcomeHeader({
       {/* Greeting */}
       <div className="min-w-0">
         <h1 className="text-3xl md:text-4xl font-black text-slate-800 leading-tight">{t("home.title", { name })}</h1>
-        <p className="text-slate-400 text-sm font-bold">{greeting}</p>
+        <p className="text-text-secondary text-sm font-bold">{greeting}</p>
       </div>
 
       {/* Savings — right */}
       {showSavings && (
         <div className="flex-shrink-0 text-right">
-          <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">
+          <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-0.5">
             {t("savings.title")}
           </p>
           <p className="text-lg md:text-xl font-black text-emerald-600 leading-none">
             {fmtSaved}
           </p>
-          <p className="hidden md:block text-slate-400 text-[11px] font-bold mt-0.5">
+          <p className="hidden md:block text-text-secondary text-xs font-bold mt-0.5">
             {t("savings.payments", { n: savings!.count })}
           </p>
         </div>
@@ -219,9 +219,9 @@ function AllPaidDashboard({ tarjetas, savings }: AllPaidDashboardProps) {
     }).format(n);
 
   return (
-    <div className="rounded-3xl bg-[#090957] overflow-hidden shadow-2xl shadow-[#090957]/30">
+    <div className="rounded-3xl bg-navy overflow-hidden shadow-2xl shadow-navy/30">
       {/* Decorative glow */}
-      <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-[#5ce1e6]/8 blur-3xl pointer-events-none" />
+      <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-cyan/8 blur-3xl pointer-events-none" />
 
       {/* ── Header: all good ── */}
       <div className="px-6 pt-6 pb-5 flex items-start gap-4">
@@ -232,7 +232,7 @@ function AllPaidDashboard({ tarjetas, savings }: AllPaidDashboardProps) {
         </div>
         <div>
           <p className="text-white font-black text-xl leading-tight">{t("home.allPaidTitle")}</p>
-          <p className="text-white/50 text-sm font-bold mt-0.5">{t("home.allPaidSubtitle")}</p>
+          <p className="text-text-secondary-navy text-sm font-bold mt-0.5">{t("home.allPaidSubtitle")}</p>
         </div>
       </div>
 
@@ -240,23 +240,23 @@ function AllPaidDashboard({ tarjetas, savings }: AllPaidDashboardProps) {
 
       {/* ── Next closings ── */}
       <div className="px-6 py-4">
-        <p className="text-[9px] font-black uppercase tracking-widest text-white/40 mb-3">
+        <p className="text-xs font-black uppercase tracking-widest text-text-secondary-navy mb-3">
           {t("home.nextClosings")}
         </p>
         <div className="space-y-2">
           {nextClosings.map(({ s, date, isReal }) => (
             <div key={s.id} className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#5ce1e6]/60 flex-shrink-0" />
+                <div className="w-1.5 h-1.5 rounded-full bg-cyan/60 flex-shrink-0" />
                 <p className="text-white/80 font-bold text-sm">
                   {s.bank_name}
-                  <span className="text-white/35 font-semibold ml-1.5 text-xs">
+                  <span className="text-text-secondary-navy font-semibold ml-1.5 text-xs">
                     •{s.last_four_digits === "----" ? "xxxx" : s.last_four_digits}
                   </span>
                 </p>
               </div>
-              <p className="text-white/55 font-black text-xs">
-                {!isReal && <span className="text-white/25 mr-0.5">~</span>}
+              <p className="text-text-secondary-navy font-black text-xs">
+                {!isReal && <span className="text-text-secondary-navy mr-0.5">~</span>}
                 {fmtClose(date)}
               </p>
             </div>
@@ -269,23 +269,23 @@ function AllPaidDashboard({ tarjetas, savings }: AllPaidDashboardProps) {
       <div className="px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-white/8 flex items-center justify-center flex-shrink-0">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5ce1e6" strokeWidth="2.5" strokeLinecap="round">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-cyan" strokeWidth="2.5" strokeLinecap="round">
               <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
             </svg>
           </div>
           <div>
             <p className="text-white/80 font-black text-sm leading-tight">{t("savings.title")}</p>
             {savings && savings.count > 0 ? (
-              <p className="text-white/40 text-[11px] font-bold">{t("savings.payments", { n: savings.count })}</p>
+              <p className="text-text-secondary-navy text-xs font-bold">{t("savings.payments", { n: savings.count })}</p>
             ) : (
-              <p className="text-white/40 text-[11px] font-bold">{t("savings.subtitle")}</p>
+              <p className="text-text-secondary-navy text-xs font-bold">{t("savings.subtitle")}</p>
             )}
           </div>
         </div>
         {savings && savings.total_saved > 0 ? (
           <div className="text-right">
-            <p className="text-[9px] font-black uppercase tracking-widest text-[#5ce1e6]/60 mb-0.5">{t("savings.total")}</p>
-            <p className="text-[#5ce1e6] font-black text-lg leading-none">{fmtSaved(savings.total_saved)}</p>
+            <p className="text-xs font-black uppercase tracking-widest text-cyan/70 mb-0.5">{t("savings.total")}</p>
+            <p className="text-cyan font-black text-lg leading-none">{fmtSaved(savings.total_saved)}</p>
           </div>
         ) : (
           <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center">
@@ -361,7 +361,7 @@ export default function Home() {
     if (!userId) return;
     apiFetch(`${BACKEND}/api/v1/users/${userId}/profile`)
       .then(r => r.ok ? r.json() : null)
-      .then(d => { if (d && !d.dni) setDniMissing(true); })
+      .then(d => { if (d && !d.has_dni) setDniMissing(true); })
       .catch(() => {});
   }, [userId]);
 
@@ -552,16 +552,16 @@ export default function Home() {
         }}
       >
         <div className={`w-9 h-9 rounded-full bg-white shadow-md border flex items-center justify-center ${
-          triggered || pullRefreshing ? "border-[#090957]/30" : "border-slate-200"
+          triggered || pullRefreshing ? "border-navy/30" : "border-slate-200"
         }`}>
           {pullRefreshing ? (
-            <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="2.5" strokeLinecap="round">
+            <svg className="animate-spin text-navy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
               <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
             </svg>
           ) : (
             <svg
               width="16" height="16" viewBox="0 0 24 24" fill="none"
-              stroke={triggered ? "#090957" : "#94a3b8"}
+              stroke={triggered ? "var(--color-navy)" : "#94a3b8"}
               strokeWidth="2.5" strokeLinecap="round"
               style={{ transform: triggered ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s ease, stroke 0.2s ease" }}
             >
@@ -573,7 +573,7 @@ export default function Home() {
 
       {sessionStatus === "loading" || (sessionStatus === "authenticated" && (!userId || loadingCards)) ? (
         <div className="flex items-center justify-center py-32">
-          <div className="w-14 h-14 border-4 border-[#090957] border-t-transparent rounded-full animate-spin" />
+          <div className="w-14 h-14 border-4 border-navy border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
       <>
@@ -593,8 +593,8 @@ export default function Home() {
             className="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 flex flex-col gap-5"
           >
             {/* Icon */}
-            <div className="w-14 h-14 rounded-2xl bg-[#090957]/10 flex items-center justify-center mx-auto">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="2" strokeLinecap="round">
+            <div className="w-14 h-14 rounded-2xl bg-navy/10 flex items-center justify-center mx-auto">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-navy" strokeWidth="2" strokeLinecap="round">
                 <rect x="3" y="4" width="18" height="16" rx="2"/>
                 <path d="M7 8h10M7 12h6"/>
                 <circle cx="16" cy="14" r="2"/>
@@ -611,7 +611,7 @@ export default function Home() {
 
             {/* Input */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="dni-input" className="text-[10px] font-black uppercase tracking-widest text-slate-400">DNI</label>
+              <label htmlFor="dni-input" className="text-xs font-black uppercase tracking-widest text-text-secondary">DNI</label>
               <input
                 id="dni-input"
                 type="text"
@@ -619,7 +619,7 @@ export default function Home() {
                 placeholder="Sin puntos ni espacios"
                 value={dniInput}
                 onChange={e => setDniInput(e.target.value.replace(/\D/g, ""))}
-                className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-800 placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-[#090957]/30"
+                className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy/30"
                 autoFocus
               />
             </div>
@@ -654,13 +654,13 @@ export default function Home() {
                   }
                 }}
                 disabled={!dniInput.trim() || savingDni}
-                className="w-full bg-[#090957] text-white font-black py-3 rounded-2xl text-sm hover:bg-[#0c0c7a] transition-all disabled:opacity-40"
+                className="w-full bg-navy text-white font-black py-3 rounded-2xl text-sm hover:bg-navy-2 transition-all disabled:opacity-40"
               >
                 {savingDni ? "Guardando..." : "Guardar DNI"}
               </button>
               <button
                 onClick={() => setDniDismissed(true)}
-                className="w-full text-slate-400 font-bold py-2 text-sm hover:text-slate-600 transition-colors"
+                className="w-full text-text-secondary font-bold py-2 text-sm hover:text-slate-700 transition-colors"
               >
                 Ahora no
               </button>
@@ -686,19 +686,19 @@ export default function Home() {
             {/* Empty state */}
             {tarjetas.length === 0 && !error && (
               <div className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-[#090957]/8 mb-6">
-                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="1.5" strokeLinecap="round">
+                <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-navy/8 mb-6">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-navy" strokeWidth="1.5" strokeLinecap="round">
                     <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
                   </svg>
                 </div>
                 <h2 className="text-2xl font-black text-slate-800 mb-2">{t("home.emptyTitle")}</h2>
-                <p className="text-slate-400 text-sm mb-8 max-w-xs">
+                <p className="text-text-secondary text-sm mb-8 max-w-xs">
                   {t("home.emptyBody")}
                 </p>
                 <div className="flex flex-col sm:flex-row items-center gap-3">
                   <button
                     onClick={() => setShowModal(true)}
-                    className="flex items-center gap-3 bg-[#090957] hover:bg-[#0c0c7a] text-white font-black px-8 py-4 rounded-2xl transition-all shadow-xl shadow-[#090957]/30 active:scale-[0.98] text-base"
+                    className="flex items-center gap-3 bg-navy hover:bg-navy-2 text-white font-black px-8 py-4 rounded-2xl transition-all shadow-xl shadow-navy/30 active:scale-[0.98] text-base"
                   >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -714,7 +714,7 @@ export default function Home() {
                       if (gmailConnected) { handleQuickSync(); } else { router.push("/profile"); }
                     }}
                     disabled={gmailSyncing}
-                    className="flex items-center gap-3 border-2 border-[#090957]/20 hover:border-[#090957]/50 hover:bg-[#090957]/5 text-[#090957] font-black px-8 py-4 rounded-2xl transition-all active:scale-[0.98] text-base disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex items-center gap-3 border-2 border-navy/20 hover:border-navy/50 hover:bg-navy/5 text-navy font-black px-8 py-4 rounded-2xl transition-all active:scale-[0.98] text-base disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={gmailSyncing ? "animate-spin" : ""}>
                       {gmailSyncing ? (
@@ -728,12 +728,12 @@ export default function Home() {
                     </svg>
                     {gmailSyncing ? t("home.syncing") : gmailConnected ? t("home.syncGmail") : t("home.connectGmail")}
                     {isFree && (
-                      <span className="text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600">Pro</span>
+                      <span className="text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600">Pro</span>
                     )}
                   </button>
                 </div>
                 {gmailConnected && gmailSyncsRemaining !== null && (
-                  <p className="text-center text-[11px] font-bold text-slate-400 mt-1">
+                  <p className="text-center text-xs font-bold text-text-secondary mt-1">
                     {gmailSyncsRemaining === 0
                       ? "Límite de sincronizaciones alcanzado por hoy"
                       : `${gmailSyncsRemaining} sincronización${gmailSyncsRemaining === 1 ? "" : "es"} restante${gmailSyncsRemaining === 1 ? "" : "s"} hoy`}
@@ -746,7 +746,7 @@ export default function Home() {
             {/* Priority card — or all-paid dashboard */}
             {tarjetas.length > 0 && (
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-3">
+                <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-3">
                   {priorityGroup ? t("home.priorityLabel") : t("home.allPaidLabel")}
                 </p>
                 {priorityGroup ? (
@@ -762,7 +762,7 @@ export default function Home() {
             {/* Banks */}
             {tarjetas.length > 0 && (
               <div className="space-y-6">
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                <p className="text-xs font-black uppercase tracking-widest text-text-secondary">
                   {t("home.allCards")}
                 </p>
                 {(Object.entries(groupedByBank) as [string, typeof groupedByBank[string]][]).map(([bankName, data]) => (
@@ -780,16 +780,16 @@ export default function Home() {
         ) : (
           /* Unauthenticated — only shown when sessionStatus === "unauthenticated" */
           <div className="flex flex-col items-center justify-center py-32 text-center">
-            <div className="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-[#090957] mb-8 shadow-2xl shadow-[#090957]/30">
+            <div className="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-navy mb-8 shadow-2xl shadow-navy/30">
               <img src="/logo_transparent.png" alt="Kard" className="w-14 h-14 object-contain" />
             </div>
             <h2 className="text-3xl font-black text-slate-800 mb-3">{t("landing.headline")}</h2>
-            <p className="text-slate-400 text-base max-w-sm mb-10">
+            <p className="text-text-secondary text-base max-w-sm mb-10">
               {t("landing.body")}
             </p>
             <Link
               href="/login"
-              className="bg-[#090957] hover:bg-[#0c0c7a] text-white font-black px-8 py-4 rounded-2xl transition-all shadow-xl shadow-[#090957]/30 active:scale-[0.98] text-base"
+              className="bg-navy hover:bg-navy-2 text-white font-black px-8 py-4 rounded-2xl transition-all shadow-xl shadow-navy/30 active:scale-[0.98] text-base"
             >
               {t("landing.login")}
             </Link>

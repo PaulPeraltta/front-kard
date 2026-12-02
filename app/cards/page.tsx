@@ -100,7 +100,7 @@ export default function CardsPage() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-black text-slate-800 tracking-tight">{t("cards.title")}</h1>
-            <p className="text-slate-400 text-sm mt-1">
+            <p className="text-text-secondary text-sm mt-1">
               {groups.length === 0 ? t("cards.noResults") : `${groups.length} ${groups.length === 1 ? t("cards.count_one") : t("cards.count_other")}`}
             </p>
           </div>
@@ -111,7 +111,7 @@ export default function CardsPage() {
 
           {/* Search */}
           <div className="relative">
-            <svg className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+            <svg className="absolute left-4 top-1/2 -translate-y-1/2 text-text-secondary" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
               <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
             </svg>
             <label htmlFor="cards-search" className="sr-only">{t("cards.searchPlaceholder")}</label>
@@ -121,7 +121,7 @@ export default function CardsPage() {
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={t("cards.searchPlaceholder")}
-              className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-800 text-sm font-medium placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-[#090957]/20 focus:border-[#090957] transition-all"
+              className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 bg-white text-slate-800 text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
             />
           </div>
 
@@ -133,8 +133,8 @@ export default function CardsPage() {
                 onClick={() => setSort(opt.key)}
                 className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
                   sort === opt.key
-                    ? "bg-[#090957] text-white shadow-md shadow-[#090957]/25"
-                    : "bg-white border border-slate-200 text-slate-500 hover:border-[#090957]/30 hover:text-[#090957]"
+                    ? "bg-navy text-white shadow-md shadow-navy/25"
+                    : "bg-white border border-slate-200 text-slate-500 hover:border-navy/30 hover:text-navy"
                 }`}
               >
                 {t(opt.labelKey)}
@@ -151,7 +151,7 @@ export default function CardsPage() {
                   onClick={() => setBankFilter(b)}
                   className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all flex-shrink-0 ${
                     bankFilter === b
-                      ? "bg-[#5ce1e6] text-[#090957]"
+                      ? "bg-cyan text-navy"
                       : "bg-white border border-slate-200 text-slate-500 hover:border-slate-300"
                   }`}
                 >
@@ -170,7 +170,7 @@ export default function CardsPage() {
                 <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>
               </svg>
             </div>
-            <p className="text-slate-400 font-bold text-sm">{t("cards.empty")}</p>
+            <p className="text-text-secondary font-bold text-sm">{t("cards.empty")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">

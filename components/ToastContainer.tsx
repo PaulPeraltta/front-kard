@@ -30,7 +30,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   }, [toast.id, onDismiss]);
 
   const colors = {
-    IMPORTED:        { bg: "bg-white border-slate-200",      icon: "text-[#090957] bg-[#090957]/10", stroke: "#090957" },
+    IMPORTED:        { bg: "bg-white border-slate-200",      icon: "text-navy bg-navy/10",           stroke: "currentColor" },
     MANUAL_REQUIRED: { bg: "bg-amber-50 border-amber-200",   icon: "text-amber-600 bg-amber-100",    stroke: "#d97706" },
     ALERTA:          { bg: "bg-red-50 border-red-200",       icon: "text-red-600 bg-red-100",        stroke: "#dc2626" },
   }[toast.type];
@@ -70,7 +70,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
       <button
         onClick={() => { setVisible(false); setTimeout(() => onDismiss(toast.id), 350); }}
         aria-label={t("accessibility.dismissNotification")}
-        className="w-6 h-6 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all flex-shrink-0"
+        className="w-6 h-6 flex items-center justify-center rounded-full text-text-secondary hover:text-slate-700 hover:bg-slate-100 transition-all flex-shrink-0"
       >
         <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
           <path d="M18 6 6 18M6 6l12 12"/>

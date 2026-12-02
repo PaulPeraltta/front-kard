@@ -58,7 +58,7 @@ export default function BankSection({ bankName, cards, subtotals, onDelete }: Ba
     <section className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-300">
 
       {/* Top accent bar */}
-      <div className="h-1.5 w-full bg-[#090957] relative">
+      <div className="h-1.5 w-full bg-navy relative">
         <div className={`absolute right-0 top-0 h-1.5 w-16 rounded-tl-full ${theme.accent}`} />
       </div>
 
@@ -76,7 +76,7 @@ export default function BankSection({ bankName, cards, subtotals, onDelete }: Ba
           <BankLogo bankName={bankName} size={40} />
           <div>
             <h3 className="text-2xl font-black text-slate-800 tracking-tight leading-none">{bankName}</h3>
-            <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mt-1">
+            <p className="text-text-secondary text-xs font-bold uppercase tracking-widest mt-1">
               {groupedCards.length} {groupedCards.length === 1 ? t("bankSection.cards_one") : t("bankSection.cards_other")}
             </p>
           </div>
@@ -87,7 +87,7 @@ export default function BankSection({ bankName, cards, subtotals, onDelete }: Ba
           <div className="hidden md:flex items-center gap-3">
             {Object.entries(subtotals).map(([currency, amount]) => (
               <div key={currency} className={`px-4 py-2 rounded-xl border text-right ${theme.badge}`}>
-                <p className="text-[9px] font-bold uppercase tracking-widest opacity-70 mb-0.5">{t("bankSection.subtotal", { currency })}</p>
+                <p className="text-xs font-bold uppercase tracking-widest opacity-70 mb-0.5">{t("bankSection.subtotal", { currency })}</p>
                 <p className="text-lg font-bold">
                   {new Intl.NumberFormat(undefined, { style: "currency", currency, minimumFractionDigits: 0 }).format(amount)}
                 </p>
@@ -95,7 +95,7 @@ export default function BankSection({ bankName, cards, subtotals, onDelete }: Ba
             ))}
             <button
               onClick={handleHomebanking}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#090957] hover:bg-[#0c0c7a] active:scale-95 text-white text-xs font-bold transition-all duration-200 shadow-sm shadow-[#090957]/30 flex-shrink-0"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-2 active:scale-95 text-white text-xs font-bold transition-all duration-200 shadow-sm shadow-navy/30 flex-shrink-0"
             >
               <HomebankingIcon />
               {t("bankSection.homebanking")}
@@ -103,7 +103,7 @@ export default function BankSection({ bankName, cards, subtotals, onDelete }: Ba
           </div>
 
           {/* Arrow — always far right */}
-          <div className={`ml-1 flex-shrink-0 transition-transform duration-300 text-slate-400 ${isOpen ? "rotate-180" : ""}`}>
+          <div className={`ml-1 flex-shrink-0 transition-transform duration-300 text-text-secondary ${isOpen ? "rotate-180" : ""}`}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
               <path d="m6 9 6 6 6-6"/>
             </svg>
@@ -114,7 +114,7 @@ export default function BankSection({ bankName, cards, subtotals, onDelete }: Ba
         <div className="md:hidden mt-3 flex flex-wrap items-center gap-2">
           {Object.entries(subtotals).map(([currency, amount]) => (
             <div key={currency} className={`px-3 py-1.5 rounded-xl border text-right ${theme.badge}`}>
-              <p className="text-[8px] font-bold uppercase tracking-widest opacity-70 mb-0.5">{t("bankSection.subtotal", { currency })}</p>
+              <p className="text-xs font-bold uppercase tracking-widest opacity-70 mb-0.5">{t("bankSection.subtotal", { currency })}</p>
               <p className="text-sm font-bold">
                 {new Intl.NumberFormat(undefined, { style: "currency", currency, minimumFractionDigits: 0 }).format(amount)}
               </p>
@@ -122,7 +122,7 @@ export default function BankSection({ bankName, cards, subtotals, onDelete }: Ba
           ))}
           <button
             onClick={handleHomebanking}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#090957] hover:bg-[#0c0c7a] active:scale-95 text-white text-xs font-bold transition-all duration-200 shadow-sm shadow-[#090957]/30 flex-shrink-0"
+            className="flex items-center gap-2 px-3 py-2 rounded-xl bg-navy hover:bg-navy-2 active:scale-95 text-white text-xs font-bold transition-all duration-200 shadow-sm shadow-navy/30 flex-shrink-0"
           >
             <HomebankingIcon />
             {t("bankSection.homebanking")}

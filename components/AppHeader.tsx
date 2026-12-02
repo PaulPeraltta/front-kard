@@ -123,7 +123,7 @@ export default function AppHeader() {
   const initials = (session?.user?.name ?? session?.user?.email ?? "U").charAt(0).toUpperCase();
 
   return (
-    <header className="bg-[#090957] shadow-xl sticky top-0 z-30">
+    <header className="bg-navy shadow-xl sticky top-0 z-30">
 
       {/* ── Main bar ── */}
       <div className="max-w-6xl mx-auto px-6 md:px-12 py-3 flex items-center gap-3">
@@ -144,8 +144,8 @@ export default function AppHeader() {
                 href={item.href}
                 className={`text-sm font-black px-3 py-2 rounded-xl transition-all ${
                   pathname === item.href
-                    ? "text-[#5ce1e6]"
-                    : "text-white/55 hover:text-white hover:bg-white/10"
+                    ? "text-cyan"
+                    : "text-text-secondary-navy hover:text-white hover:bg-white/10"
                 }`}
               >
                 {t(item.labelKey)}
@@ -166,7 +166,7 @@ export default function AppHeader() {
               <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
             </svg>
             {unread > 0 && (
-              <span className="absolute top-1 right-1 min-w-[16px] h-4 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center px-0.5 leading-none">
+              <span className="absolute top-1 right-1 min-w-[16px] h-4 bg-red-500 text-white text-xs font-black rounded-full flex items-center justify-center px-0.5 leading-none">
                 {unread > 99 ? "99+" : unread}
               </span>
             )}
@@ -178,7 +178,7 @@ export default function AppHeader() {
           <>
             {totalEntries.length > 0 && (
               <div className="hidden sm:flex flex-col items-start gap-0">
-                <p className="text-white/35 text-[8px] font-black uppercase tracking-widest leading-none mb-1">Total</p>
+                <p className="text-text-secondary-navy text-xs font-black uppercase tracking-widest leading-none mb-1">Total</p>
                 {totalEntries.map(([currency, amount]) => (
                   <p key={currency} className="text-white font-black text-sm leading-tight">
                     {formatTotal(amount, currency)}
@@ -199,7 +199,7 @@ export default function AppHeader() {
                 {session.user?.image ? (
                   <img src={session.user.image} className="w-7 h-7 rounded-full object-cover" alt="" />
                 ) : (
-                  <div className="w-7 h-7 rounded-full bg-[#5ce1e6] flex items-center justify-center text-[#090957] font-black text-xs flex-shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-cyan flex items-center justify-center text-navy font-black text-xs flex-shrink-0">
                     {initials}
                   </div>
                 )}
@@ -218,7 +218,7 @@ export default function AppHeader() {
                   <div id="desktop-profile-menu" className="absolute right-0 top-full mt-2 z-50 bg-white rounded-2xl shadow-2xl shadow-black/15 border border-slate-100 overflow-hidden min-w-[200px]">
                     <div className="px-4 py-3 border-b border-slate-100">
                       <p className="text-slate-800 font-black text-sm leading-tight truncate">{session.user?.name ?? "Usuario"}</p>
-                      <p className="text-slate-400 text-xs truncate mt-0.5">{session.user?.email}</p>
+                      <p className="text-text-secondary text-xs truncate mt-0.5">{session.user?.email}</p>
                     </div>
                     <Link
                       href="/profile"
@@ -310,27 +310,27 @@ export default function AppHeader() {
             className="sm:hidden fixed inset-x-0 bottom-0 top-[88px] z-20 bg-black/40 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div id="mobile-navigation" className="sm:hidden relative z-20 bg-[#090957] border-t border-white/10">
+          <div id="mobile-navigation" className="sm:hidden relative z-20 bg-navy border-t border-white/10">
 
             {/* User info */}
             <div className="flex items-center gap-3 px-6 py-4 border-b border-white/10">
               {session.user?.image ? (
                 <img src={session.user.image} className="w-10 h-10 rounded-full object-cover flex-shrink-0" alt="" />
               ) : (
-                <div className="w-10 h-10 rounded-full bg-[#5ce1e6] flex items-center justify-center text-[#090957] font-black text-sm flex-shrink-0">
+                <div className="w-10 h-10 rounded-full bg-cyan flex items-center justify-center text-navy font-black text-sm flex-shrink-0">
                   {initials}
                 </div>
               )}
               <div className="min-w-0">
                 <p className="text-white font-black text-sm leading-tight truncate">{session.user?.name ?? "Usuario"}</p>
-                <p className="text-white/50 text-xs truncate mt-0.5">{session.user?.email}</p>
+                <p className="text-text-secondary-navy text-xs truncate mt-0.5">{session.user?.email}</p>
               </div>
             </div>
 
             {/* Totals */}
             {totalEntries.length > 0 && (
               <div className="px-6 py-3 border-b border-white/10">
-                <p className="text-white/35 text-[9px] font-black uppercase tracking-widest mb-1.5">Total pendiente</p>
+                <p className="text-text-secondary-navy text-xs font-black uppercase tracking-widest mb-1.5">Total pendiente</p>
                 {totalEntries.map(([currency, amount]) => (
                   <p key={currency} className="text-white font-black text-xl leading-tight">
                     {formatTotal(amount, currency)}
@@ -348,8 +348,8 @@ export default function AppHeader() {
                   onClick={() => setMobileOpen(false)}
                   className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-black transition-all ${
                     pathname === item.href
-                      ? "text-[#5ce1e6] bg-white/10"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "text-cyan bg-white/10"
+                      : "text-text-secondary-navy hover:text-white hover:bg-white/10"
                   }`}
                 >
                   {item.icon}
@@ -363,7 +363,7 @@ export default function AppHeader() {
               <Link
                 href="/profile"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-black text-white/70 hover:text-white hover:bg-white/10 transition-all"
+                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-black text-text-secondary-navy hover:text-white hover:bg-white/10 transition-all"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
@@ -377,7 +377,7 @@ export default function AppHeader() {
               <Link
                 href="/feedback"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-black text-white/70 hover:text-white hover:bg-white/10 transition-all"
+                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-black text-text-secondary-navy hover:text-white hover:bg-white/10 transition-all"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -387,7 +387,7 @@ export default function AppHeader() {
               <Link
                 href="/privacy"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-black text-white/70 hover:text-white hover:bg-white/10 transition-all"
+                className="flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-black text-text-secondary-navy hover:text-white hover:bg-white/10 transition-all"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>

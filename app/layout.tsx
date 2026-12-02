@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getServerSession } from "next-auth";
-import { authOptions } from "./api/auth/[...nextauth]/route";
+import { authOptions } from "@/lib/auth";
 import AuthProvider from "../components/AuthProvider";
 import { ConfirmProvider } from "../context/ConfirmContext";
 import { LanguageProvider } from "../context/LanguageContext";

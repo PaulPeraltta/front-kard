@@ -26,7 +26,7 @@ export default function AuthButton() {
           </span>
           <button
             onClick={() => signOut()}
-            className="text-[11px] text-[#5ce1e6] font-semibold hover:underline text-left mt-0.5"
+            className="text-xs text-cyan font-semibold hover:underline text-left mt-0.5"
           >
             Cerrar sesión
           </button>
@@ -38,7 +38,7 @@ export default function AuthButton() {
   return (
     <a
       href="/login"
-      className="flex items-center gap-2 bg-white px-5 py-3 rounded-2xl font-bold text-[#090957] hover:bg-slate-100 transition-all shadow-lg text-sm"
+      className="flex items-center gap-2 bg-white px-5 py-3 rounded-2xl font-bold text-navy hover:bg-slate-100 transition-all shadow-lg text-sm"
     >
       Iniciar sesión
     </a>

@@ -93,7 +93,7 @@ export default function StatementCard({ tarjetas, onDelete }: StatementCardProps
               : `•••• •••• •••• ${base.last_four_digits}`}
           </p>
           {base.payment_alias && (
-            <p className="text-white/50 text-[9px] font-bold uppercase tracking-widest mt-1 truncate">
+            <p className="text-text-secondary-navy text-xs font-bold uppercase tracking-widest mt-1 truncate">
               {base.payment_alias}
             </p>
           )}
@@ -111,13 +111,13 @@ export default function StatementCard({ tarjetas, onDelete }: StatementCardProps
           </div>
           <div className="text-right">
             {urgency ? (
-              <span className={`text-[9px] font-black px-2.5 py-1 rounded-full tracking-wide ${urgency.cls}`}>
+              <span className={`text-xs font-black px-2.5 py-1 rounded-full tracking-wide ${urgency.cls}`}>
                 {t(urgency.labelKey, urgency.vars)}
               </span>
             ) : (
               <>
-                <p className="text-white/50 text-[8px] uppercase font-bold tracking-widest">{t("statementCard.dueLabel")}</p>
-                <p className="text-white text-[11px] font-bold">{base.due_date}</p>
+                <p className="text-text-secondary-navy text-xs uppercase font-bold tracking-widest">{t("statementCard.dueLabel")}</p>
+                <p className="text-white text-xs font-bold">{base.due_date}</p>
               </>
             )}
           </div>
@@ -134,7 +134,7 @@ export default function StatementCard({ tarjetas, onDelete }: StatementCardProps
         </button>
         <button
           onClick={handlePagar}
-          className="flex-1 text-xs font-bold py-2.5 rounded-xl transition-all bg-[#090957] hover:bg-[#0c0c7a] text-white active:scale-95 shadow-sm shadow-[#090957]/30"
+          className="flex-1 text-xs font-bold py-2.5 rounded-xl transition-all bg-navy hover:bg-navy-2 text-white active:scale-95 shadow-sm shadow-navy/30"
         >
           {t("statementCard.pay")}
         </button>

@@ -73,7 +73,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
           disabled={syncing}
           aria-label={isFree ? t("accessibility.gmailPro") : syncDisabled ? t("home.connectGmail") : syncing ? t("home.syncing") : t("home.syncGmail")}
           title={isFree ? t("accessibility.gmailPro") : syncDisabled ? t("home.connectGmail") : t("home.syncGmail")}
-          className="relative flex items-center justify-center w-12 h-12 rounded-2xl text-white bg-[#090957] hover:bg-[#0c0c7a] active:scale-95 transition-all shadow-[0_4px_20px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.08)] disabled:opacity-50 disabled:cursor-not-allowed"
+          className="relative flex items-center justify-center w-12 h-12 rounded-2xl text-white bg-navy hover:bg-navy-2 active:scale-95 transition-all shadow-[0_4px_20px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.08)] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <SyncIcon spin={syncing} />
           {isFree && (
@@ -88,7 +88,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
         {/* Upload */}
         <button
           onClick={onClick}
-          className="flex items-center gap-3 px-5 py-4 rounded-2xl text-white bg-[#090957] hover:bg-[#0c0c7a] active:scale-95 transition-all shadow-[0_4px_20px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.08)]"
+          className="flex items-center gap-3 px-5 py-4 rounded-2xl text-white bg-navy hover:bg-navy-2 active:scale-95 transition-all shadow-[0_4px_20px_rgba(0,0,0,0.35),0_0_0_1px_rgba(255,255,255,0.08)]"
         >
           <UploadIcon />
           <span className="text-sm font-bold">Agregar resumen</span>
@@ -119,7 +119,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
             onClick={handleUpload}
             aria-label={t("accessibility.uploadFromFiles")}
             tabIndex={open ? 0 : -1}
-            className="w-12 h-12 rounded-2xl bg-[#090957] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-2 ring-white/25 active:scale-95 transition-transform flex-shrink-0"
+            className="w-12 h-12 rounded-2xl bg-navy text-white flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-2 ring-white/25 active:scale-95 transition-transform flex-shrink-0"
           >
             <UploadIcon />
           </button>
@@ -131,7 +131,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
         }`}>
           <span className="bg-white text-slate-800 font-black text-sm px-4 py-2.5 rounded-2xl shadow-lg whitespace-nowrap flex items-center gap-2">
             {isFree
-              ? <>Sincronizar Gmail <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600">Pro</span></>
+              ? <>Sincronizar Gmail <span className="text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600">Pro</span></>
               : syncDisabled ? "Conectar Gmail"
               : syncing ? "Sincronizando..."
               : "Sincronizar con Gmail"}
@@ -141,7 +141,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
             disabled={syncing}
             aria-label={isFree ? t("accessibility.syncGmailPro") : syncDisabled ? t("home.connectGmail") : syncing ? t("home.syncing") : t("upload.syncGmail")}
             tabIndex={open ? 0 : -1}
-            className="w-12 h-12 rounded-2xl bg-[#090957] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-2 ring-white/25 active:scale-95 transition-transform flex-shrink-0 disabled:opacity-60"
+            className="w-12 h-12 rounded-2xl bg-navy text-white flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-2 ring-white/25 active:scale-95 transition-transform flex-shrink-0 disabled:opacity-60"
           >
             <SyncIcon spin={syncing} />
           </button>
@@ -150,7 +150,7 @@ export default function UploadButton({ onClick, onSync, syncing, syncDisabled }:
         {/* Main ＋ button */}
         <button
           onClick={() => setOpen(v => !v)}
-          className="w-14 h-14 rounded-2xl bg-[#090957] hover:bg-[#0c0c7a] text-white flex items-center justify-center shadow-[0_4px_24px_rgba(0,0,0,0.4),0_0_0_1px_rgba(255,255,255,0.08)] active:scale-95 transition-all pointer-events-auto"
+          className="w-14 h-14 rounded-2xl bg-navy hover:bg-navy-2 text-white flex items-center justify-center shadow-[0_4px_24px_rgba(0,0,0,0.4),0_0_0_1px_rgba(255,255,255,0.08)] active:scale-95 transition-all pointer-events-auto"
           aria-label={open ? t("accessibility.close") : t("upload.title")}
           aria-expanded={open}
           aria-controls="quick-actions"

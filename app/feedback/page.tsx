@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import AppHeader from "@/components/AppHeader";
 import Link from "next/link";
+import { useT } from "@/context/LanguageContext";
+import { formatRateLimitMessage } from "@/utils/rateLimit";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -16,6 +18,7 @@ const TYPES = [
 export default function FeedbackPage() {
   const { data: session } = useSession();
   const user = session?.user;
+  const t = useT();
 
   const [type,    setType]    = useState("bug");
   const [message, setMessage] = useState("");
@@ -36,6 +39,10 @@ export default function FeedbackPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, type, message }),
       });
+      if (res.status === 429) {
+        setError(formatRateLimitMessage(res.headers.get("retry-after"), t));
+        return;
+      }
       if (!res.ok) throw new Error();
       setSent(true);
     } catch {
@@ -51,7 +58,7 @@ export default function FeedbackPage() {
 
       <main className="flex-1 max-w-xl mx-auto w-full px-4 py-10">
 
-        <Link href="/" className="inline-flex items-center gap-1.5 text-slate-400 text-sm font-bold mb-8 hover:text-slate-600 transition-colors">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-text-secondary text-sm font-bold mb-8 hover:text-slate-700 transition-colors">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <path d="m15 18-6-6 6-6"/>
           </svg>
@@ -66,10 +73,10 @@ export default function FeedbackPage() {
               </svg>
             </div>
             <h2 className="text-xl font-black text-slate-800 mb-2">¡Gracias por tu feedback!</h2>
-            <p className="text-slate-400 text-sm font-bold">Lo leemos todo y nos ayuda a mejorar Kard.</p>
+            <p className="text-text-secondary text-sm font-bold">Lo leemos todo y nos ayuda a mejorar Kard.</p>
             <Link
               href="/"
-              className="inline-block mt-6 px-6 py-2.5 bg-[#090957] text-white text-sm font-black rounded-2xl hover:bg-[#0c0c7a] transition-all"
+              className="inline-block mt-6 px-6 py-2.5 bg-navy text-white text-sm font-black rounded-2xl hover:bg-navy-2 transition-all"
             >
               Volver al inicio
             </Link>
@@ -77,7 +84,7 @@ export default function FeedbackPage() {
         ) : (
           <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 md:p-8">
             <h1 className="text-2xl font-black text-slate-800 mb-1">Contanos tu experiencia</h1>
-            <p className="text-slate-400 text-sm font-bold mb-8">Tu feedback nos ayuda a hacer Kard mejor. Leemos cada mensaje.</p>
+            <p className="text-text-secondary text-sm font-bold mb-8">Tu feedback nos ayuda a hacer Kard mejor. Leemos cada mensaje.</p>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
 
@@ -92,7 +99,7 @@ export default function FeedbackPage() {
                       onClick={() => setType(t.value)}
                       className={`px-3 py-2.5 rounded-2xl text-sm font-bold text-left transition-all ${
                         type === t.value
-                          ? "bg-[#090957] text-white"
+                          ? "bg-navy text-white"
                           : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                       }`}
                     >
@@ -111,7 +118,7 @@ export default function FeedbackPage() {
                   placeholder="Contanos qué pasó, qué esperabas que pasara, o qué mejorarías..."
                   rows={5}
                   required
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm text-slate-700 font-bold placeholder:font-normal placeholder:text-slate-300 focus:outline-none focus:border-[#090957] resize-none transition-colors"
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-sm text-slate-700 font-bold placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:border-navy resize-none transition-colors"
                   style={{ WebkitUserSelect: "text", userSelect: "text" }}
                 />
               </div>
@@ -119,24 +126,24 @@ export default function FeedbackPage() {
               {/* Name + Email */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Tu nombre <span className="normal-case font-normal text-slate-300">(opcional)</span></p>
+                  <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Tu nombre <span className="normal-case font-normal text-text-secondary">(opcional)</span></p>
                   <input
                     type="text"
                     value={name}
                     onChange={e => setName(e.target.value)}
                     placeholder="Ej: Juan"
-                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm text-slate-700 font-bold placeholder:font-normal placeholder:text-slate-300 focus:outline-none focus:border-[#090957] transition-colors"
+                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm text-slate-700 font-bold placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:border-navy transition-colors"
                     style={{ WebkitUserSelect: "text", userSelect: "text" }}
                   />
                 </div>
                 <div>
-                  <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Tu email <span className="normal-case font-normal text-slate-300">(opcional)</span></p>
+                  <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Tu email <span className="normal-case font-normal text-text-secondary">(opcional)</span></p>
                   <input
                     type="email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     placeholder="para responderte"
-                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm text-slate-700 font-bold placeholder:font-normal placeholder:text-slate-300 focus:outline-none focus:border-[#090957] transition-colors"
+                    className="w-full px-4 py-2.5 rounded-2xl border border-slate-200 text-sm text-slate-700 font-bold placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:border-navy transition-colors"
                     style={{ WebkitUserSelect: "text", userSelect: "text" }}
                   />
                 </div>
@@ -149,7 +156,7 @@ export default function FeedbackPage() {
               <button
                 type="submit"
                 disabled={loading || !message.trim()}
-                className="w-full py-3 bg-[#090957] hover:bg-[#0c0c7a] disabled:opacity-40 text-white font-black text-sm rounded-2xl transition-all active:scale-[0.98]"
+                className="w-full py-3 bg-navy hover:bg-navy-2 disabled:opacity-40 text-white font-black text-sm rounded-2xl transition-all active:scale-[0.98]"
               >
                 {loading ? "Enviando..." : "Enviar feedback →"}
               </button>

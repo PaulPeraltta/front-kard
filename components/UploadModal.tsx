@@ -51,7 +51,7 @@ const formatPreviewDate = (d: string) => {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">{label}</p>
+      <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-0.5">{label}</p>
       <p className="text-slate-800 font-bold text-sm">{value || "—"}</p>
     </div>
   );
@@ -107,14 +107,30 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
   }, [userId, onSuccess]);
 
   const handleFile = useCallback(async (file: File) => {
-    if (file.type !== "application/pdf") { setError(t("upload.pdfOnly")); return; }
+    const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+    if (file.type !== "application/pdf") {
+      setError(t("upload.pdfOnly"));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError(t("upload.fileTooLarge"));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
     setError("");
     setStep("uploading");
     const form = new FormData();
     form.append("file", file);
     try {
       const res = await apiFetch(`${API}/parse`, { method: "POST", body: form });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.detail || t("upload.pdfError")); }
+      if (!res.ok) {
+        if (res.status === 415) throw new Error(t("upload.invalidPdf"));
+        if (res.status === 413) throw new Error(t("upload.fileTooLarge"));
+        if (res.status === 429) throw new Error(t("upload.dailyQuotaExceeded"));
+        const d = await res.json().catch(() => null);
+        throw new Error(d?.detail || t("upload.pdfError"));
+      }
       const data = await res.json();
       setPreview({
         bank_name:         data.bank_name        ?? "",
@@ -136,11 +152,13 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
       });
       setAlias("");
       setStep("preview");
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : t("upload.pdfError"));
       setStep("idle");
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  }, [userId]);
+  }, [t]);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -197,15 +215,15 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
         {/* ── Header ── */}
         <div className="flex items-center justify-between px-7 pt-7 pb-5">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#090957]/8 flex items-center justify-center flex-shrink-0">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="2" strokeLinecap="round">
+            <div className="w-9 h-9 rounded-xl bg-navy/8 flex items-center justify-center flex-shrink-0">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-navy" strokeWidth="2" strokeLinecap="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                 <polyline points="14 2 14 8 20 8"/>
               </svg>
             </div>
             <div>
-              <h2 id={titleId} className="text-[#090957] font-black text-lg leading-none">{t("upload.title")}</h2>
-              <p className="text-slate-400 text-xs mt-0.5">
+              <h2 id={titleId} className="text-navy font-black text-lg leading-none">{t("upload.title")}</h2>
+              <p className="text-text-secondary text-xs mt-0.5">
                 {step === "idle"          && t("upload.subtitleIdle")}
                 {step === "uploading"     && t("upload.subtitleUploading")}
                 {step === "preview"       && "Revisá los datos y confirmá."}
@@ -220,7 +238,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
             type="button"
             onClick={onClose}
             aria-label={t("accessibility.closeDialog")}
-            className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 transition-all"
+            className="w-8 h-8 flex items-center justify-center rounded-full text-text-secondary hover:bg-slate-100 transition-all"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
@@ -247,13 +265,13 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                   ${isFree
                     ? "border-slate-100 bg-slate-50 hover:bg-slate-100/80 hover:border-slate-200"
                     : gmailConnected
-                      ? "border-[#090957]/20 bg-[#090957]/3 hover:bg-[#090957]/6 hover:border-[#090957]/40"
+                      ? "border-navy/20 bg-navy/3 hover:bg-navy/6 hover:border-navy/40"
                       : "border-slate-100 bg-slate-50 opacity-50 cursor-not-allowed"}`}
               >
                 <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center flex-shrink-0 shadow-sm border border-slate-100 relative">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke={!isFree && gmailConnected ? "#090957" : "#94a3b8"} strokeWidth="1.5" strokeLinejoin="round"/>
-                    <polyline points="22,6 12,13 2,6" stroke={!isFree && gmailConnected ? "#090957" : "#94a3b8"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke={!isFree && gmailConnected ? "var(--color-navy)" : "#94a3b8"} strokeWidth="1.5" strokeLinejoin="round"/>
+                    <polyline points="22,6 12,13 2,6" stroke={!isFree && gmailConnected ? "var(--color-navy)" : "#94a3b8"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                   {isFree && (
                     <div className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 flex items-center justify-center">
@@ -265,14 +283,14 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <p className={`font-black text-sm ${!isFree && gmailConnected ? "text-[#090957]" : "text-slate-500"}`}>
+                    <p className={`font-black text-sm ${!isFree && gmailConnected ? "text-navy" : "text-slate-500"}`}>
                       {t("upload.syncGmail")}
                     </p>
                     {isFree && (
-                      <span className="text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600">Pro</span>
+                      <span className="text-[11px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-600">Pro</span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-text-secondary mt-0.5">
                     {isFree
                       ? t("paywall.proOnly")
                       : gmailConnected
@@ -280,7 +298,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                         : "Conectá tu Gmail desde el perfil para usar esta función"}
                   </p>
                 </div>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={isFree ? "#f59e0b" : "#090957"} strokeWidth="2.5" strokeLinecap="round" className="flex-shrink-0">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={isFree ? "#f59e0b" : "var(--color-navy)"} strokeWidth="2.5" strokeLinecap="round" className="flex-shrink-0">
                   <path d="m9 18 6-6-6-6"/>
                 </svg>
               </button>
@@ -288,7 +306,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
               {/* Divider */}
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-px bg-slate-100" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-300">{t("upload.orUploadPdf")}</span>
+                <span className="text-xs font-black uppercase tracking-widest text-text-secondary">{t("upload.orUploadPdf")}</span>
                 <div className="flex-1 h-px bg-slate-100" />
               </div>
 
@@ -300,10 +318,10 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-2xl p-8 flex flex-col items-center gap-3 cursor-pointer transition-all
-                  ${dragging ? "border-[#090957] bg-[#090957]/5 scale-[1.01]" : "border-slate-200 hover:border-[#090957]/40 hover:bg-slate-50"}`}
+                  ${dragging ? "border-navy bg-navy/5 scale-[1.01]" : "border-slate-200 hover:border-navy/40 hover:bg-slate-50"}`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-[#090957]/8 flex items-center justify-center">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="1.8" strokeLinecap="round">
+                <div className="w-12 h-12 rounded-2xl bg-navy/8 flex items-center justify-center">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-navy" strokeWidth="1.8" strokeLinecap="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                     <polyline points="14 2 14 8 20 8"/>
                     <line x1="12" y1="18" x2="12" y2="12"/>
@@ -312,7 +330,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 </div>
                 <div className="text-center">
                   <p className="text-slate-700 font-bold text-sm">{t("upload.dropPdf")}</p>
-                  <p className="text-slate-400 text-xs mt-0.5">o hacé click para seleccionar · máx. 5 MB</p>
+                  <p className="text-text-secondary text-xs mt-0.5">o hacé click para seleccionar · máx. 5 MB</p>
                 </div>
               </button>
               <input ref={fileInputRef} type="file" accept="application/pdf" className="hidden"
@@ -326,9 +344,9 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
             <div className="flex flex-col items-center justify-center py-12 gap-5">
               <div className="relative w-16 h-16">
                 <div className="absolute inset-0 rounded-full border-4 border-slate-100" />
-                <div className="absolute inset-0 rounded-full border-4 border-[#090957] border-t-transparent animate-spin" />
+                <div className="absolute inset-0 rounded-full border-4 border-navy border-t-transparent animate-spin" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="1.8" strokeLinecap="round">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-navy" strokeWidth="1.8" strokeLinecap="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                     <polyline points="14 2 14 8 20 8"/>
                     <line x1="9" y1="13" x2="15" y2="13"/>
@@ -337,8 +355,8 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 </div>
               </div>
               <div className="text-center">
-                <p className="text-[#090957] font-black text-base">{t("upload.processing")}</p>
-                <p className="text-slate-400 text-xs mt-1">{t("upload.extracting")}</p>
+                <p className="text-navy font-black text-base">{t("upload.processing")}</p>
+                <p className="text-text-secondary text-xs mt-1">{t("upload.extracting")}</p>
               </div>
             </div>
           )}
@@ -350,7 +368,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
 
               {/* Read-only summary card */}
               <div className="bg-slate-50 rounded-2xl p-5 space-y-4">
-                <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">Datos extraídos</p>
+                <p className="text-xs font-black uppercase tracking-widest text-text-secondary">Datos extraídos</p>
 
                 <div className="grid grid-cols-2 gap-x-6 gap-y-4">
                   <Row label="Banco"          value={preview.bank_name} />
@@ -370,11 +388,11 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
 
                 {/* Balances */}
                 <div>
-                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">Saldos</p>
+                  <p className="text-xs font-black uppercase tracking-widest text-text-secondary mb-2">Saldos</p>
                   <div className="space-y-1.5">
                     {preview.balances.map((b, i) => (
                       <div key={i} className="flex items-center justify-between bg-white rounded-xl px-4 py-2.5 border border-slate-100">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{b.currency}</span>
+                        <span className="text-xs font-black uppercase tracking-widest text-text-secondary">{b.currency}</span>
                         <span className="text-slate-800 font-black text-sm">{formatPreviewMoney(b.amount, b.currency)}</span>
                       </div>
                     ))}
@@ -384,8 +402,8 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
 
               {/* Alias input */}
               <div>
-                <label htmlFor="statement-alias" className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">
-                  Alias de tarjeta <span className="text-slate-300 normal-case tracking-normal font-medium">(opcional)</span>
+                <label htmlFor="statement-alias" className="block text-xs font-black uppercase tracking-widest text-text-secondary mb-2">
+                  Alias de tarjeta <span className="text-text-secondary normal-case tracking-normal font-medium">(opcional)</span>
                 </label>
                 <input
                   id="statement-alias"
@@ -394,7 +412,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                   onChange={e => setAlias(e.target.value)}
                   placeholder="Ej: Mi Visa personal, Tarjeta del trabajo..."
                   maxLength={40}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-slate-800 text-sm font-medium placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-[#090957]/20 focus:border-[#090957] transition-all"
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-slate-800 text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
                 />
               </div>
 
@@ -408,7 +426,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                 </button>
                 <button
                   onClick={handleConfirm}
-                  className="flex-1 bg-[#090957] hover:bg-[#0c0c7a] text-white font-black py-3 rounded-2xl transition-all text-sm shadow-lg shadow-[#090957]/25 active:scale-[0.98]"
+                  className="flex-1 bg-navy hover:bg-navy-2 text-white font-black py-3 rounded-2xl transition-all text-sm shadow-lg shadow-navy/25 active:scale-[0.98]"
                 >
                   Confirmar y añadir
                 </button>
@@ -419,8 +437,8 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
           {/* SAVING */}
           {step === "saving" && (
             <div className="flex flex-col items-center justify-center py-12 gap-4">
-              <div className="w-12 h-12 rounded-full border-4 border-slate-100 border-t-[#090957] animate-spin" />
-              <p className="text-[#090957] font-black text-sm">Guardando tarjeta...</p>
+              <div className="w-12 h-12 rounded-full border-4 border-slate-100 border-t-navy animate-spin" />
+              <p className="text-navy font-black text-sm">Guardando tarjeta...</p>
             </div>
           )}
 
@@ -429,17 +447,17 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
             <div className="flex flex-col items-center justify-center py-12 gap-5">
               <div className="relative w-16 h-16">
                 <div className="absolute inset-0 rounded-full border-4 border-slate-100" />
-                <div className="absolute inset-0 rounded-full border-4 border-[#090957] border-t-transparent animate-spin" />
+                <div className="absolute inset-0 rounded-full border-4 border-navy border-t-transparent animate-spin" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#090957" strokeWidth="1.8" strokeLinecap="round">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-navy" strokeWidth="1.8" strokeLinecap="round">
                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                     <polyline points="22,6 12,13 2,6"/>
                   </svg>
                 </div>
               </div>
               <div className="text-center">
-                <p className="text-[#090957] font-black text-base">Escaneando Gmail...</p>
-                <p className="text-slate-400 text-xs mt-1">Buscando resúmenes bancarios en tu bandeja</p>
+                <p className="text-navy font-black text-base">Escaneando Gmail...</p>
+                <p className="text-text-secondary text-xs mt-1">Buscando resúmenes bancarios en tu bandeja</p>
               </div>
             </div>
           )}
@@ -460,7 +478,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
               {needsPassword.map((pdf, index) => (
                 <div key={pdf.filename} className="rounded-2xl border border-slate-100 p-4 space-y-2">
                   <p className="text-xs font-black text-slate-700 truncate">{pdf.subject}</p>
-                  <p className="text-[10px] text-slate-400 truncate">{pdf.sender}</p>
+                  <p className="text-xs text-text-secondary truncate">{pdf.sender}</p>
                   <label htmlFor={`pdf-password-${index}`} className="sr-only">{t("accessibility.passwordForPdf", { subject: pdf.subject })}</label>
                   <input
                     id={`pdf-password-${index}`}
@@ -468,7 +486,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                     placeholder="Contraseña del PDF"
                     value={pdfPasswords[pdf.filename] ?? ""}
                     onChange={e => setPdfPasswords(p => ({ ...p, [pdf.filename]: e.target.value }))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#090957]/20 focus:border-[#090957] transition-all"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition-all"
                   />
                 </div>
               ))}
@@ -507,7 +525,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                       setStep("gmail-done");
                     }
                   }}
-                  className="flex-1 bg-[#090957] text-white font-black py-2.5 rounded-2xl text-sm hover:bg-[#0c0c7a] transition-all"
+                  className="flex-1 bg-navy text-white font-black py-2.5 rounded-2xl text-sm hover:bg-navy-2 transition-all"
                 >
                   Reintentar
                 </button>
@@ -535,7 +553,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                     ? (gmailResult.processed === 1 ? t("upload.syncImportedOne") : t("upload.syncImportedMany", { n: gmailResult.processed }))
                     : t("upload.syncNoNew")}
                 </p>
-                <p className="text-slate-400 text-xs">
+                <p className="text-text-secondary text-xs">
                   {gmailResult.processed > 0
                     ? "Ya podés verlos en tu lista de tarjetas."
                     : "Todos tus resúmenes ya estaban registrados."}
@@ -554,7 +572,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
 
                 {manualRequired.length > 0 && (
                   <div className="bg-slate-50 rounded-2xl p-3 space-y-2 text-left">
-                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">
+                    <p className="text-xs font-black uppercase tracking-widest text-text-secondary">
                       Requieren descarga manual
                     </p>
                     {manualRequired.map((item, i) => (
@@ -564,8 +582,8 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
                         </svg>
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-slate-700 truncate">{item.subject}</p>
-                          <p className="text-[10px] text-slate-400 truncate">{item.sender}</p>
-                          <p className="text-[10px] text-amber-600 font-bold mt-0.5">
+                          <p className="text-xs text-text-secondary truncate">{item.sender}</p>
+                          <p className="text-xs text-amber-600 font-bold mt-0.5">
                             Este banco usa verificación anti-bot. Descargá el PDF desde el email y subílo manualmente.
                           </p>
                         </div>
@@ -576,7 +594,7 @@ export default function UploadModal({ userId, userEmail, onSuccess, onClose }: U
               </div>
               <button
                 onClick={onClose}
-                className="w-full bg-[#090957] text-white font-black py-3 rounded-2xl text-sm hover:bg-[#0c0c7a] transition-all"
+                className="w-full bg-navy text-white font-black py-3 rounded-2xl text-sm hover:bg-navy-2 transition-all"
               >
                 {t("upload.done")}
               </button>
