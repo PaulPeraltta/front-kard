@@ -160,6 +160,8 @@
     "freePlan": "Free plan",
     "dniLabel": "ID number",
     "dniPlaceholder": "No dots or spaces",
+    "dniNewPlaceholder": "Enter new ID number (no dots or spaces)",
+    "dniCurrent": "Current: {value}",
     "dniHint": "Used to decrypt password-protected bank statements.",
     "dniNotSet": "Not set",
     "nameLabel": "Name",
@@ -185,6 +187,9 @@
     "extracting": "Extracting statement data",
     "cancel": "Cancel",
     "pdfOnly": "Only PDF files are accepted.",
+    "invalidPdf": "The file is not a valid PDF.",
+    "fileTooLarge": "The file exceeds the 5 MB maximum size.",
+    "dailyQuotaExceeded": "You reached the daily upload limit. Please try again tomorrow.",
     "pdfError": "Error processing the PDF.",
     "syncImportedOne": "1 statement imported successfully.",
     "syncImportedMany": "{n} statements imported successfully.",
@@ -276,6 +281,34 @@
     "statusMinimum": "Minimum paid",
     "paidOn": "Paid on {date}",
     "dueDate": "Due {date}"
+  },
+  "auth": {
+    "invalidCredentials": "Invalid email or password.",
+    "verifyEmailBeforeLogin": "Verify your email before signing in.",
+    "resendVerification": "Resend verification email",
+    "resendingVerification": "Resending...",
+    "resendSuccess": "If the account exists and needs verification, you will receive a new link by email.",
+    "resendError": "Could not resend the verification email.",
+    "resendEmailPrompt": "Need a new link? Enter your email:",
+    "resendEmailLabel": "Email",
+    "resendEmailPlaceholder": "you@example.com",
+    "verifyExpiredFallback": "The verification link expired. Request a new link."
+  },
+  "rateLimit": {
+    "oneMinute": "Too many attempts, please try again in 1 minute.",
+    "manyMinutes": "Too many attempts, please try again in {n} minutes.",
+    "fewMinutes": "Too many attempts, please try again in a few minutes."
+  },
+  "gmailCallback": {
+    "connecting": "Connecting Gmail…",
+    "connected": "Gmail connected!",
+    "denied": "Access was denied.",
+    "invalidParams": "Invalid parameters.",
+    "sessionRequired": "Sign in to connect Gmail.",
+    "expiredOrInvalid": "The connection link expired or is invalid, please try connecting Gmail again.",
+    "error": "Error connecting Gmail.",
+    "redirecting": "Redirecting to profile…",
+    "waitMoment": "Just a moment…"
   },
   "common": {
     "loading": "Loading...",

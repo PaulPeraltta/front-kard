@@ -160,6 +160,8 @@
     "freePlan": "Plano gratuito",
     "dniLabel": "CPF",
     "dniPlaceholder": "Sem pontos ou espaços",
+    "dniNewPlaceholder": "Digite o novo CPF (sem pontos ou espaços)",
+    "dniCurrent": "Atual: {value}",
     "dniHint": "Usado para descriptografar extratos bancários protegidos por senha.",
     "dniNotSet": "Não configurado",
     "nameLabel": "Nome",
@@ -185,6 +187,9 @@
     "extracting": "Extraindo dados do extrato",
     "cancel": "Cancelar",
     "pdfOnly": "Apenas arquivos PDF são aceitos.",
+    "invalidPdf": "O arquivo não é um PDF válido.",
+    "fileTooLarge": "O arquivo excede o tamanho máximo de 5 MB.",
+    "dailyQuotaExceeded": "Você atingiu o limite diário de envio de extratos. Tente novamente amanhã.",
     "pdfError": "Erro ao processar o PDF.",
     "syncImportedOne": "1 extrato importado com sucesso.",
     "syncImportedMany": "{n} extratos importados com sucesso.",
@@ -276,6 +281,34 @@
     "statusMinimum": "Pagamento mínimo",
     "paidOn": "Pago em {date}",
     "dueDate": "Vencia em {date}"
+  },
+  "auth": {
+    "invalidCredentials": "E-mail ou senha incorretos.",
+    "verifyEmailBeforeLogin": "Verifique seu e-mail antes de entrar.",
+    "resendVerification": "Reenviar e-mail de verificação",
+    "resendingVerification": "Reenviando...",
+    "resendSuccess": "Se a conta existir e precisar de verificação, você receberá um novo link por e-mail.",
+    "resendError": "Não foi possível reenviar o e-mail de verificação.",
+    "resendEmailPrompt": "Precisa de um novo link? Informe seu e-mail:",
+    "resendEmailLabel": "E-mail",
+    "resendEmailPlaceholder": "voce@exemplo.com",
+    "verifyExpiredFallback": "O link de verificação expirou. Solicite um novo link."
+  },
+  "rateLimit": {
+    "oneMinute": "Muitas tentativas, tente novamente em 1 minuto.",
+    "manyMinutes": "Muitas tentativas, tente novamente em {n} minutos.",
+    "fewMinutes": "Muitas tentativas, tente novamente em alguns minutos."
+  },
+  "gmailCallback": {
+    "connecting": "Conectando Gmail…",
+    "connected": "Gmail conectado!",
+    "denied": "O acesso foi negado.",
+    "invalidParams": "Parâmetros inválidos.",
+    "sessionRequired": "Entre na sua conta para conectar o Gmail.",
+    "expiredOrInvalid": "O link de conexão expirou ou é inválido, tente conectar o Gmail novamente.",
+    "error": "Erro ao conectar o Gmail.",
+    "redirecting": "Redirecionando para o perfil…",
+    "waitMoment": "Um momento…"
   },
   "common": {
     "loading": "Carregando...",
